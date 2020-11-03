@@ -10,6 +10,7 @@ ccflags-y += -I$(srctree)/drivers/media/platform/msm/synx
 endif
 
 ccflags-y += -I$(srctree)/techpack/camera/include/uapi/camera
+ccflags-y += -I$(srctree)/techpack/camera
 ccflags-y += -I$(srctree)
 
 camera-y := \
