@@ -1393,7 +1393,7 @@ static int msm_vidc_op_s_ctrl(struct v4l2_ctrl *ctrl)
 	rc = msm_vidc_try_set_ctrl(inst, ctrl);
 	if (rc) {
 		s_vpr_e(inst->sid, "Failed setting %x\n", ctrl->id);
-		ctrl_name = v4l2_ctrl_get_name(ctrl->id);
+		ctrl_name = NULL; /* v4l2_ctrl_get_name() is not in the GKI KMI */
 		s_vpr_e(inst->sid, "Failed setting control: Inst = %pK (%s)\n",
 			inst, ctrl_name ? ctrl_name : "Invalid ctrl");
 	}
