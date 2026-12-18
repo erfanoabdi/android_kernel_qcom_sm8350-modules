@@ -28,6 +28,69 @@ static struct dsi_display_mode_priv_info default_priv_info = {
 	.dsc_enabled = false,
 };
 
+/*
+ * GKI struct drm_display_mode has no ->private: keep the dsi priv_info of a mode in a
+ * module-local table keyed by timing (shortcut: one entry per distinct
+ * hdisplay/vdisplay/clock/fps, so two DSI displays with identical timings but
+ * different priv_info would collide).
+ */
+#define DSI_PRIV_TBL_SZ 32
+static struct {
+	u16 h, v; u32 clk; int fps;
+	struct dsi_display_mode_priv_info *priv;
+} dsi_priv_tbl[DSI_PRIV_TBL_SZ];
+static DEFINE_SPINLOCK(dsi_priv_lock);
+
+static bool dsi_priv_match(int i, const struct drm_display_mode *m, int fps)
+{
+	return dsi_priv_tbl[i].priv && dsi_priv_tbl[i].h == m->hdisplay &&
+	       dsi_priv_tbl[i].v == m->vdisplay && dsi_priv_tbl[i].clk == m->clock &&
+	       dsi_priv_tbl[i].fps == fps;
+}
+
+static void dsi_mode_set_priv(const struct drm_display_mode *m,
+			      struct dsi_display_mode_priv_info *priv)
+{
+	int i, free_i = -1, fps = msm_mode_vrefresh(m);
+	unsigned long fl;
+
+	spin_lock_irqsave(&dsi_priv_lock, fl);
+	for (i = 0; i < DSI_PRIV_TBL_SZ; i++) {
+		if (dsi_priv_match(i, m, fps))
+			break;
+		if (free_i < 0 && !dsi_priv_tbl[i].priv)
+			free_i = i;
+	}
+	if (i == DSI_PRIV_TBL_SZ)
+		i = free_i;
+	if (i >= 0) {
+		dsi_priv_tbl[i].h = m->hdisplay;
+		dsi_priv_tbl[i].v = m->vdisplay;
+		dsi_priv_tbl[i].clk = m->clock;
+		dsi_priv_tbl[i].fps = fps;
+		dsi_priv_tbl[i].priv = priv;
+	}
+	spin_unlock_irqrestore(&dsi_priv_lock, fl);
+	if (i < 0)
+		DSI_ERR("dsi priv_info table full\n");
+}
+
+static struct dsi_display_mode_priv_info *dsi_mode_get_priv(const struct drm_display_mode *m)
+{
+	struct dsi_display_mode_priv_info *priv = NULL;
+	int i, fps = msm_mode_vrefresh(m);
+	unsigned long fl;
+
+	spin_lock_irqsave(&dsi_priv_lock, fl);
+	for (i = 0; i < DSI_PRIV_TBL_SZ; i++)
+		if (dsi_priv_match(i, m, fps)) {
+			priv = dsi_priv_tbl[i].priv;
+			break;
+		}
+	spin_unlock_irqrestore(&dsi_priv_lock, fl);
+	return priv;
+}
+
 static void convert_to_dsi_mode(const struct drm_display_mode *drm_mode,
 				struct dsi_display_mode *dsi_mode)
 {
@@ -39,7 +102,7 @@ static void convert_to_dsi_mode(const struct drm_display_mode *drm_mode,
 			(drm_mode->hsync_start + dsi_mode->timing.h_back_porch);
 	dsi_mode->timing.h_front_porch = drm_mode->hsync_start -
 					 drm_mode->hdisplay;
-	dsi_mode->timing.h_skew = drm_mode->hskew;
+	dsi_mode->timing.h_skew = 0;
 
 	dsi_mode->timing.v_active = drm_mode->vdisplay;
 	dsi_mode->timing.v_back_porch = drm_mode->vtotal - drm_mode->vsync_end;
@@ -49,12 +112,11 @@ static void convert_to_dsi_mode(const struct drm_display_mode *drm_mode,
 	dsi_mode->timing.v_front_porch = drm_mode->vsync_start -
 					 drm_mode->vdisplay;
 
-	dsi_mode->timing.refresh_rate = drm_mode->vrefresh;
+	dsi_mode->timing.refresh_rate = msm_mode_vrefresh(drm_mode);
 
 	dsi_mode->pixel_clk_khz = drm_mode->clock;
 
-	dsi_mode->priv_info =
-		(struct dsi_display_mode_priv_info *)drm_mode->private;
+	dsi_mode->priv_info = dsi_mode_get_priv(drm_mode);
 
 	if (dsi_mode->priv_info) {
 		dsi_mode->timing.dsc_enabled = dsi_mode->priv_info->dsc_enabled;
@@ -103,7 +165,7 @@ void dsi_convert_to_drm_mode(const struct dsi_display_mode *dsi_mode,
 	drm_mode->hsync_end = drm_mode->hsync_start +
 			      dsi_mode->timing.h_sync_width;
 	drm_mode->htotal = drm_mode->hsync_end + dsi_mode->timing.h_back_porch;
-	drm_mode->hskew = dsi_mode->timing.h_skew;
+	/* hskew carries vrefresh/private flags, see msm_mode_ext.h */
 
 	drm_mode->vdisplay = dsi_mode->timing.v_active;
 	drm_mode->vsync_start = drm_mode->vdisplay +
@@ -112,25 +174,26 @@ void dsi_convert_to_drm_mode(const struct dsi_display_mode *dsi_mode,
 			      dsi_mode->timing.v_sync_width;
 	drm_mode->vtotal = drm_mode->vsync_end + dsi_mode->timing.v_back_porch;
 
-	drm_mode->vrefresh = dsi_mode->timing.refresh_rate;
+	msm_mode_set_vrefresh(drm_mode, dsi_mode->timing.refresh_rate);
 	drm_mode->clock = dsi_mode->pixel_clk_khz;
 
-	drm_mode->private = (int *)dsi_mode->priv_info;
+	if (dsi_mode->priv_info)
+		dsi_mode_set_priv(drm_mode, dsi_mode->priv_info);
 
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_SEAMLESS)
 		drm_mode->flags |= DRM_MODE_FLAG_SEAMLESS;
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_DFPS)
-		drm_mode->private_flags |= MSM_MODE_FLAG_SEAMLESS_DYNAMIC_FPS;
+		msm_mode_add_private_flags(drm_mode, MSM_MODE_FLAG_SEAMLESS_DYNAMIC_FPS);
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_VBLANK_PRE_MODESET)
-		drm_mode->private_flags |= MSM_MODE_FLAG_VBLANK_PRE_MODESET;
+		msm_mode_add_private_flags(drm_mode, MSM_MODE_FLAG_VBLANK_PRE_MODESET);
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_DMS)
-		drm_mode->private_flags |= MSM_MODE_FLAG_SEAMLESS_DMS;
+		msm_mode_add_private_flags(drm_mode, MSM_MODE_FLAG_SEAMLESS_DMS);
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_VRR)
-		drm_mode->private_flags |= MSM_MODE_FLAG_SEAMLESS_VRR;
+		msm_mode_add_private_flags(drm_mode, MSM_MODE_FLAG_SEAMLESS_VRR);
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_POMS)
-		drm_mode->private_flags |= MSM_MODE_FLAG_SEAMLESS_POMS;
+		msm_mode_add_private_flags(drm_mode, MSM_MODE_FLAG_SEAMLESS_POMS);
 	if (dsi_mode->dsi_mode_flags & DSI_MODE_FLAG_DYN_CLK)
-		drm_mode->private_flags |= MSM_MODE_FLAG_SEAMLESS_DYN_CLK;
+		msm_mode_add_private_flags(drm_mode, MSM_MODE_FLAG_SEAMLESS_DYN_CLK);
 
 	if (dsi_mode->timing.h_sync_polarity)
 		drm_mode->flags |= DRM_MODE_FLAG_PHSYNC;
@@ -145,7 +208,7 @@ void dsi_convert_to_drm_mode(const struct dsi_display_mode *dsi_mode,
 	/* set mode name */
 	snprintf(drm_mode->name, DRM_DISPLAY_MODE_LEN, "%dx%dx%dx%d%s",
 			drm_mode->hdisplay, drm_mode->vdisplay,
-			drm_mode->vrefresh, drm_mode->clock,
+			msm_mode_vrefresh(drm_mode), drm_mode->clock,
 			video_mode ? "vid" : "cmd");
 }
 
@@ -271,7 +334,7 @@ static void dsi_bridge_disable(struct drm_bridge *bridge)
 	}
 	display = c_bridge->display;
 	private_flags =
-		bridge->encoder->crtc->state->adjusted_mode.private_flags;
+		msm_mode_private_flags(&bridge->encoder->crtc->state->adjusted_mode);
 
 	if (display)
 		display->enabled = false;
@@ -371,8 +434,8 @@ static bool dsi_bridge_mode_fixup(struct drm_bridge *bridge,
 	 */
 	if (display->panel && !display->panel->num_timing_nodes) {
 		*adjusted_mode = *mode;
-		adjusted_mode->private = (int *)&default_priv_info;
-		adjusted_mode->private_flags = 0;
+		dsi_mode_set_priv(adjusted_mode, &default_priv_info);
+		msm_mode_set_private_flags(adjusted_mode, 0);
 		return true;
 	}
 
@@ -503,7 +566,7 @@ u64 dsi_drm_find_bit_clk_rate(void *display,
 		if ((dsi_mode->timing.v_active == drm_mode->vdisplay) &&
 		    (dsi_mode->timing.h_active == drm_mode->hdisplay) &&
 		    (dsi_mode->pixel_clk_khz == drm_mode->clock) &&
-		    (dsi_mode->timing.refresh_rate == drm_mode->vrefresh)) {
+		    (dsi_mode->timing.refresh_rate == msm_mode_vrefresh(drm_mode))) {
 			bit_clk_rate = dsi_mode->timing.clk_rate_hz;
 			break;
 		}

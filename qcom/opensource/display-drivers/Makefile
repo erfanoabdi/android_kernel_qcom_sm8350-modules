@@ -35,6 +35,7 @@ LINUXINCLUDE    += \
 		   -I$(srctree)/techpack/display/include/uapi/display \
 		   -I$(srctree)/techpack/display/include
 USERINCLUDE     += -I$(srctree)/techpack/display/include/uapi/display
+LINUXINCLUDE    += -include $(srctree)/techpack/display/msm/msm_mode_ext.h
 
 ifeq ($(CONFIG_ARCH_LITO), y)
 include $(srctree)/techpack/display/config/saipdisp.conf

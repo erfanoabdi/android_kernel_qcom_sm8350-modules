@@ -1050,12 +1050,12 @@ static int sde_encoder_virt_atomic_check(
 		msm_is_mode_seamless_dms(adj_mode) ||
 		msm_is_mode_seamless_dyn_clk(adj_mode))) {
 		SDE_ERROR("invalid qsync update during modeset priv flag:%x\n",
-			adj_mode->private_flags);
+			msm_mode_private_flags(adj_mode));
 		return -EINVAL;
 	}
 
-	SDE_EVT32(DRMID(drm_enc), adj_mode->flags, adj_mode->private_flags,
-		 old_top, adj_mode->vrefresh, adj_mode->hdisplay,
+	SDE_EVT32(DRMID(drm_enc), adj_mode->flags, msm_mode_private_flags(adj_mode),
+		 old_top, msm_mode_vrefresh(adj_mode), adj_mode->hdisplay,
 		 adj_mode->vdisplay, adj_mode->htotal, adj_mode->vtotal);
 
 	return ret;
@@ -2160,14 +2160,14 @@ static void sde_encoder_virt_mode_switch(struct drm_encoder *drm_enc,
 
 		SDE_DEBUG_ENC(sde_enc, "switch to video physical encoder\n");
 		SDE_EVT32(DRMID(&sde_enc->base), intf_mode, adj_mode->flags,
-				adj_mode->private_flags, SDE_EVTLOG_FUNC_CASE1);
+				msm_mode_private_flags(adj_mode), SDE_EVTLOG_FUNC_CASE1);
 	} else if (intf_mode == INTF_MODE_VIDEO) {
 		for (i = 0; i < sde_enc->num_phys_encs; i++)
 			sde_enc->phys_encs[i] = sde_enc->phys_cmd_encs[i];
 
 		SDE_DEBUG_ENC(sde_enc, "switch to command physical encoder\n");
 		SDE_EVT32(DRMID(&sde_enc->base), intf_mode, adj_mode->flags,
-				adj_mode->private_flags, SDE_EVTLOG_FUNC_CASE2);
+				msm_mode_private_flags(adj_mode), SDE_EVTLOG_FUNC_CASE2);
 	}
 }
 
@@ -4315,7 +4315,7 @@ void sde_encoder_kickoff(struct drm_encoder *drm_enc, bool is_error,
 	 * rate is not 60 Hz
 	 */
 	if (cmpxchg(&first_run, true, false) &&
-		sde_enc->crtc->mode.vrefresh != 60) {
+		msm_mode_vrefresh(&sde_enc->crtc->mode) != 60) {
 		struct sde_connector *conn = container_of(phys->connector, struct sde_connector, base);
 		struct drm_event event = {
 			.type = DRM_EVENT_PANEL_DEAD,
