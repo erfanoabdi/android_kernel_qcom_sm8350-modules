@@ -1199,6 +1199,278 @@ static u16 msm_dai_q6_max_num_slot(int frame_rate)
 	}
 }
 
+#include "msm-dai-aif.h"
+
+/* DAPM AIF widget per DAI stream (GKI struct snd_soc_pcm_stream has no aif_name) */
+static const struct msm_aif_map msm_aif_tbl[] = {
+	{ "Pri AUX PCM", "AUX PCM Playback", "playback", "AUX_PCM_RX" },
+	{ "Pri AUX PCM", "AUX PCM Capture", "capture", "AUX_PCM_TX" },
+	{ "Sec AUX PCM", "Sec AUX PCM Playback", "playback", "SEC_AUX_PCM_RX" },
+	{ "Sec AUX PCM", "Sec AUX PCM Capture", "capture", "SEC_AUX_PCM_TX" },
+	{ "Tert AUX PCM", "Tert AUX PCM Playback", "playback", "TERT_AUX_PCM_RX" },
+	{ "Tert AUX PCM", "Tert AUX PCM Capture", "capture", "TERT_AUX_PCM_TX" },
+	{ "Quat AUX PCM", "Quat AUX PCM Playback", "playback", "QUAT_AUX_PCM_RX" },
+	{ "Quat AUX PCM", "Quat AUX PCM Capture", "capture", "QUAT_AUX_PCM_TX" },
+	{ "Quin AUX PCM", "Quin AUX PCM Playback", "playback", "QUIN_AUX_PCM_RX" },
+	{ "Quin AUX PCM", "Quin AUX PCM Capture", "capture", "QUIN_AUX_PCM_TX" },
+	{ "Sen AUX PCM", "Sen AUX PCM Playback", "playback", "SEN_AUX_PCM_RX" },
+	{ "Sen AUX PCM", "Sen AUX PCM Capture", "capture", "SEN_AUX_PCM_TX" },
+	{ "PRI_SPDIF_RX", "Primary SPDIF Playback", "playback", "PRI_SPDIF_RX" },
+	{ "SEC_SPDIF_RX", "Secondary SPDIF Playback", "playback", "SEC_SPDIF_RX" },
+	{ "PRI_SPDIF_TX", "Primary SPDIF Capture", "capture", "PRI_SPDIF_TX" },
+	{ "SEC_SPDIF_TX", "Secondary SPDIF Capture", "capture", "SEC_SPDIF_TX" },
+	{ NULL, "AFE Playback", "playback", "PCM_RX" },
+	{ NULL, "AFE Playback1", "playback", "PCM_RX1" },
+	{ NULL, "AFE Loopback Capture", "capture", "AFE_LOOPBACK_TX" },
+	{ NULL, "AFE Capture", "capture", "PCM_TX" },
+	{ NULL, "Internal BT-SCO Playback", "playback", "INT_BT_SCO_RX" },
+	{ NULL, "Internal BT-A2DP Playback", "playback", "INT_BT_A2DP_RX" },
+	{ NULL, "Internal BT-SCO Capture", "capture", "INT_BT_SCO_TX" },
+	{ NULL, "Internal FM Playback", "playback", "INT_FM_RX" },
+	{ NULL, "Internal FM Capture", "capture", "INT_FM_TX" },
+	{ NULL, "Voice Farend Playback", "playback", "VOICE_PLAYBACK_TX" },
+	{ NULL, "Voice2 Farend Playback", "playback", "VOICE2_PLAYBACK_TX" },
+	{ NULL, "Voice Uplink Capture", "capture", "INCALL_RECORD_TX" },
+	{ NULL, "Voice Downlink Capture", "capture", "INCALL_RECORD_RX" },
+	{ NULL, "Proxy Capture", "capture", "PROXY_TX" },
+	{ NULL, "Proxy Playback", "playback", "PROXY_RX" },
+	{ NULL, "USB Audio Playback", "playback", "USB_AUDIO_RX" },
+	{ NULL, "USB Audio Capture", "capture", "USB_AUDIO_TX" },
+	{ NULL, "Slimbus Playback", "playback", "SLIMBUS_0_RX" },
+	{ NULL, "Slimbus1 Playback", "playback", "SLIMBUS_1_RX" },
+	{ NULL, "Slimbus2 Playback", "playback", "SLIMBUS_2_RX" },
+	{ NULL, "Slimbus3 Playback", "playback", "SLIMBUS_3_RX" },
+	{ NULL, "Slimbus4 Playback", "playback", "SLIMBUS_4_RX" },
+	{ NULL, "Slimbus6 Playback", "playback", "SLIMBUS_6_RX" },
+	{ NULL, "Slimbus5 Playback", "playback", "SLIMBUS_5_RX" },
+	{ NULL, "Slimbus7 Playback", "playback", "SLIMBUS_7_RX" },
+	{ NULL, "Slimbus8 Playback", "playback", "SLIMBUS_8_RX" },
+	{ NULL, "Slimbus9 Playback", "playback", "SLIMBUS_9_RX" },
+	{ NULL, "Slimbus Capture", "capture", "SLIMBUS_0_TX" },
+	{ NULL, "Slimbus1 Capture", "capture", "SLIMBUS_1_TX" },
+	{ NULL, "Slimbus2 Capture", "capture", "SLIMBUS_2_TX" },
+	{ NULL, "Slimbus3 Capture", "capture", "SLIMBUS_3_TX" },
+	{ NULL, "Slimbus4 Capture", "capture", "SLIMBUS_4_TX" },
+	{ NULL, "Slimbus5 Capture", "capture", "SLIMBUS_5_TX" },
+	{ NULL, "Slimbus6 Capture", "capture", "SLIMBUS_6_TX" },
+	{ NULL, "Slimbus7 Capture", "capture", "SLIMBUS_7_TX" },
+	{ NULL, "Slimbus8 Capture", "capture", "SLIMBUS_8_TX" },
+	{ NULL, "Slimbus9 Capture", "capture", "SLIMBUS_9_TX" },
+	{ "Primary MI2S_RX", "Primary MI2S Playback", "playback", "PRI_MI2S_RX" },
+	{ "Primary MI2S_TX", "Primary MI2S Capture", "capture", "PRI_MI2S_TX" },
+	{ "Secondary MI2S_RX", "Secondary MI2S Playback", "playback", "SEC_MI2S_RX" },
+	{ "Secondary MI2S_TX", "Secondary MI2S Capture", "capture", "SEC_MI2S_TX" },
+	{ "Tertiary MI2S_RX", "Tertiary MI2S Playback", "playback", "TERT_MI2S_RX" },
+	{ "Tertiary MI2S_TX", "Tertiary MI2S Capture", "capture", "TERT_MI2S_TX" },
+	{ "Quaternary MI2S_RX", "Quaternary MI2S Playback", "playback", "QUAT_MI2S_RX" },
+	{ "Quaternary MI2S_TX", "Quaternary MI2S Capture", "capture", "QUAT_MI2S_TX" },
+	{ "Quinary MI2S_RX", "Quinary MI2S Playback", "playback", "QUIN_MI2S_RX" },
+	{ "Quinary MI2S_TX", "Quinary MI2S Capture", "capture", "QUIN_MI2S_TX" },
+	{ "Senary MI2S_RX", "Senary MI2S Playback", "playback", "SEN_MI2S_RX" },
+	{ "Senary MI2S_TX", "Senary MI2S Capture", "capture", "SENARY_MI2S_TX" },
+	{ NULL, "Secondary MI2S Playback SD1", "playback", "SEC_MI2S_RX_SD1" },
+	{ "INT0 MI2S_RX", "INT0 MI2S Playback", "playback", "INT0_MI2S_RX" },
+	{ "INT0 MI2S_TX", "INT0 MI2S Capture", "capture", "INT0_MI2S_TX" },
+	{ "INT1 MI2S_RX", "INT1 MI2S Playback", "playback", "INT1_MI2S_RX" },
+	{ "INT1 MI2S_TX", "INT1 MI2S Capture", "capture", "INT1_MI2S_TX" },
+	{ "INT2 MI2S_RX", "INT2 MI2S Playback", "playback", "INT2_MI2S_RX" },
+	{ "INT2 MI2S_TX", "INT2 MI2S Capture", "capture", "INT2_MI2S_TX" },
+	{ "INT3 MI2S_RX", "INT3 MI2S Playback", "playback", "INT3_MI2S_RX" },
+	{ "INT3 MI2S_TX", "INT3 MI2S Capture", "capture", "INT3_MI2S_TX" },
+	{ "INT4 MI2S_RX", "INT4 MI2S Playback", "playback", "INT4_MI2S_RX" },
+	{ "INT4 MI2S_TX", "INT4 MI2S Capture", "capture", "INT4_MI2S_TX" },
+	{ "INT5 MI2S_RX", "INT5 MI2S Playback", "playback", "INT5_MI2S_RX" },
+	{ "INT5 MI2S_TX", "INT5 MI2S Capture", "capture", "INT5_MI2S_TX" },
+	{ "INT6 MI2S_RX", "INT6 MI2S Playback", "playback", "INT6_MI2S_RX" },
+	{ "INT6 MI2S_TX", "INT6 MI2S Capture", "capture", "INT6_MI2S_TX" },
+	{ "Primary META MI2S", "Primary META MI2S Playback", "playback", "PRI_META_MI2S_RX" },
+	{ "Secondary META MI2S", "Secondary META MI2S Playback", "playback", "SEC_META_MI2S_RX" },
+	{ "PRI_TDM_RX_0", "Primary TDM0 Playback", "playback", "PRI_TDM_RX_0" },
+	{ "PRI_TDM_RX_1", "Primary TDM1 Playback", "playback", "PRI_TDM_RX_1" },
+	{ "PRI_TDM_RX_2", "Primary TDM2 Playback", "playback", "PRI_TDM_RX_2" },
+	{ "PRI_TDM_RX_3", "Primary TDM3 Playback", "playback", "PRI_TDM_RX_3" },
+	{ "PRI_TDM_RX_4", "Primary TDM4 Playback", "playback", "PRI_TDM_RX_4" },
+	{ "PRI_TDM_RX_5", "Primary TDM5 Playback", "playback", "PRI_TDM_RX_5" },
+	{ "PRI_TDM_RX_6", "Primary TDM6 Playback", "playback", "PRI_TDM_RX_6" },
+	{ "PRI_TDM_RX_7", "Primary TDM7 Playback", "playback", "PRI_TDM_RX_7" },
+	{ "PRI_TDM_TX_0", "Primary TDM0 Capture", "capture", "PRI_TDM_TX_0" },
+	{ "PRI_TDM_TX_1", "Primary TDM1 Capture", "capture", "PRI_TDM_TX_1" },
+	{ "PRI_TDM_TX_2", "Primary TDM2 Capture", "capture", "PRI_TDM_TX_2" },
+	{ "PRI_TDM_TX_3", "Primary TDM3 Capture", "capture", "PRI_TDM_TX_3" },
+	{ "PRI_TDM_TX_4", "Primary TDM4 Capture", "capture", "PRI_TDM_TX_4" },
+	{ "PRI_TDM_TX_5", "Primary TDM5 Capture", "capture", "PRI_TDM_TX_5" },
+	{ "PRI_TDM_TX_6", "Primary TDM6 Capture", "capture", "PRI_TDM_TX_6" },
+	{ "PRI_TDM_TX_7", "Primary TDM7 Capture", "capture", "PRI_TDM_TX_7" },
+	{ "SEC_TDM_RX_0", "Secondary TDM0 Playback", "playback", "SEC_TDM_RX_0" },
+	{ "SEC_TDM_RX_1", "Secondary TDM1 Playback", "playback", "SEC_TDM_RX_1" },
+	{ "SEC_TDM_RX_2", "Secondary TDM2 Playback", "playback", "SEC_TDM_RX_2" },
+	{ "SEC_TDM_RX_3", "Secondary TDM3 Playback", "playback", "SEC_TDM_RX_3" },
+	{ "SEC_TDM_RX_4", "Secondary TDM4 Playback", "playback", "SEC_TDM_RX_4" },
+	{ "SEC_TDM_RX_5", "Secondary TDM5 Playback", "playback", "SEC_TDM_RX_5" },
+	{ "SEC_TDM_RX_6", "Secondary TDM6 Playback", "playback", "SEC_TDM_RX_6" },
+	{ "SEC_TDM_RX_7", "Secondary TDM7 Playback", "playback", "SEC_TDM_RX_7" },
+	{ "SEC_TDM_TX_0", "Secondary TDM0 Capture", "capture", "SEC_TDM_TX_0" },
+	{ "SEC_TDM_TX_1", "Secondary TDM1 Capture", "capture", "SEC_TDM_TX_1" },
+	{ "SEC_TDM_TX_2", "Secondary TDM2 Capture", "capture", "SEC_TDM_TX_2" },
+	{ "SEC_TDM_TX_3", "Secondary TDM3 Capture", "capture", "SEC_TDM_TX_3" },
+	{ "SEC_TDM_TX_4", "Secondary TDM4 Capture", "capture", "SEC_TDM_TX_4" },
+	{ "SEC_TDM_TX_5", "Secondary TDM5 Capture", "capture", "SEC_TDM_TX_5" },
+	{ "SEC_TDM_TX_6", "Secondary TDM6 Capture", "capture", "SEC_TDM_TX_6" },
+	{ "SEC_TDM_TX_7", "Secondary TDM7 Capture", "capture", "SEC_TDM_TX_7" },
+	{ "TERT_TDM_RX_0", "Tertiary TDM0 Playback", "playback", "TERT_TDM_RX_0" },
+	{ "TERT_TDM_RX_1", "Tertiary TDM1 Playback", "playback", "TERT_TDM_RX_1" },
+	{ "TERT_TDM_RX_2", "Tertiary TDM2 Playback", "playback", "TERT_TDM_RX_2" },
+	{ "TERT_TDM_RX_3", "Tertiary TDM3 Playback", "playback", "TERT_TDM_RX_3" },
+	{ "TERT_TDM_RX_4", "Tertiary TDM4 Playback", "playback", "TERT_TDM_RX_4" },
+	{ "TERT_TDM_RX_5", "Tertiary TDM5 Playback", "playback", "TERT_TDM_RX_5" },
+	{ "TERT_TDM_RX_6", "Tertiary TDM6 Playback", "playback", "TERT_TDM_RX_6" },
+	{ "TERT_TDM_RX_7", "Tertiary TDM7 Playback", "playback", "TERT_TDM_RX_7" },
+	{ "TERT_TDM_TX_0", "Tertiary TDM0 Capture", "capture", "TERT_TDM_TX_0" },
+	{ "TERT_TDM_TX_1", "Tertiary TDM1 Capture", "capture", "TERT_TDM_TX_1" },
+	{ "TERT_TDM_TX_2", "Tertiary TDM2 Capture", "capture", "TERT_TDM_TX_2" },
+	{ "TERT_TDM_TX_3", "Tertiary TDM3 Capture", "capture", "TERT_TDM_TX_3" },
+	{ "TERT_TDM_TX_4", "Tertiary TDM4 Capture", "capture", "TERT_TDM_TX_4" },
+	{ "TERT_TDM_TX_5", "Tertiary TDM5 Capture", "capture", "TERT_TDM_TX_5" },
+	{ "TERT_TDM_TX_6", "Tertiary TDM6 Capture", "capture", "TERT_TDM_TX_6" },
+	{ "TERT_TDM_TX_7", "Tertiary TDM7 Capture", "capture", "TERT_TDM_TX_7" },
+	{ "QUAT_TDM_RX_0", "Quaternary TDM0 Playback", "playback", "QUAT_TDM_RX_0" },
+	{ "QUAT_TDM_RX_1", "Quaternary TDM1 Playback", "playback", "QUAT_TDM_RX_1" },
+	{ "QUAT_TDM_RX_2", "Quaternary TDM2 Playback", "playback", "QUAT_TDM_RX_2" },
+	{ "QUAT_TDM_RX_3", "Quaternary TDM3 Playback", "playback", "QUAT_TDM_RX_3" },
+	{ "QUAT_TDM_RX_4", "Quaternary TDM4 Playback", "playback", "QUAT_TDM_RX_4" },
+	{ "QUAT_TDM_RX_5", "Quaternary TDM5 Playback", "playback", "QUAT_TDM_RX_5" },
+	{ "QUAT_TDM_RX_6", "Quaternary TDM6 Playback", "playback", "QUAT_TDM_RX_6" },
+	{ "QUAT_TDM_RX_7", "Quaternary TDM7 Playback", "playback", "QUAT_TDM_RX_7" },
+	{ "QUAT_TDM_TX_0", "Quaternary TDM0 Capture", "capture", "QUAT_TDM_TX_0" },
+	{ "QUAT_TDM_TX_1", "Quaternary TDM1 Capture", "capture", "QUAT_TDM_TX_1" },
+	{ "QUAT_TDM_TX_2", "Quaternary TDM2 Capture", "capture", "QUAT_TDM_TX_2" },
+	{ "QUAT_TDM_TX_3", "Quaternary TDM3 Capture", "capture", "QUAT_TDM_TX_3" },
+	{ "QUAT_TDM_TX_4", "Quaternary TDM4 Capture", "capture", "QUAT_TDM_TX_4" },
+	{ "QUAT_TDM_TX_5", "Quaternary TDM5 Capture", "capture", "QUAT_TDM_TX_5" },
+	{ "QUAT_TDM_TX_6", "Quaternary TDM6 Capture", "capture", "QUAT_TDM_TX_6" },
+	{ "QUAT_TDM_TX_7", "Quaternary TDM7 Capture", "capture", "QUAT_TDM_TX_7" },
+	{ "QUIN_TDM_RX_0", "Quinary TDM0 Playback", "playback", "QUIN_TDM_RX_0" },
+	{ "QUIN_TDM_RX_1", "Quinary TDM1 Playback", "playback", "QUIN_TDM_RX_1" },
+	{ "QUIN_TDM_RX_2", "Quinary TDM2 Playback", "playback", "QUIN_TDM_RX_2" },
+	{ "QUIN_TDM_RX_3", "Quinary TDM3 Playback", "playback", "QUIN_TDM_RX_3" },
+	{ "QUIN_TDM_RX_4", "Quinary TDM4 Playback", "playback", "QUIN_TDM_RX_4" },
+	{ "QUIN_TDM_RX_5", "Quinary TDM5 Playback", "playback", "QUIN_TDM_RX_5" },
+	{ "QUIN_TDM_RX_6", "Quinary TDM6 Playback", "playback", "QUIN_TDM_RX_6" },
+	{ "QUIN_TDM_RX_7", "Quinary TDM7 Playback", "playback", "QUIN_TDM_RX_7" },
+	{ "QUIN_TDM_TX_0", "Quinary TDM0 Capture", "capture", "QUIN_TDM_TX_0" },
+	{ "QUIN_TDM_TX_1", "Quinary TDM1 Capture", "capture", "QUIN_TDM_TX_1" },
+	{ "QUIN_TDM_TX_2", "Quinary TDM2 Capture", "capture", "QUIN_TDM_TX_2" },
+	{ "QUIN_TDM_TX_3", "Quinary TDM3 Capture", "capture", "QUIN_TDM_TX_3" },
+	{ "QUIN_TDM_TX_4", "Quinary TDM4 Capture", "capture", "QUIN_TDM_TX_4" },
+	{ "QUIN_TDM_TX_5", "Quinary TDM5 Capture", "capture", "QUIN_TDM_TX_5" },
+	{ "QUIN_TDM_TX_6", "Quinary TDM6 Capture", "capture", "QUIN_TDM_TX_6" },
+	{ "QUIN_TDM_TX_7", "Quinary TDM7 Capture", "capture", "QUIN_TDM_TX_7" },
+	{ "SEN_TDM_RX_0", "Senary TDM0 Playback", "playback", "SEN_TDM_RX_0" },
+	{ "SEN_TDM_RX_1", "Senary TDM1 Playback", "playback", "SEN_TDM_RX_1" },
+	{ "SEN_TDM_RX_2", "Senary TDM2 Playback", "playback", "SEN_TDM_RX_2" },
+	{ "SEN_TDM_RX_3", "Senary TDM3 Playback", "playback", "SEN_TDM_RX_3" },
+	{ "SEN_TDM_RX_4", "Senary TDM4 Playback", "playback", "SEN_TDM_RX_4" },
+	{ "SEN_TDM_RX_5", "Senary TDM5 Playback", "playback", "SEN_TDM_RX_5" },
+	{ "SEN_TDM_RX_6", "Senary TDM6 Playback", "playback", "SEN_TDM_RX_6" },
+	{ "SEN_TDM_RX_7", "Senary TDM7 Playback", "playback", "SEN_TDM_RX_7" },
+	{ "SEN_TDM_TX_0", "Senary TDM0 Capture", "capture", "SEN_TDM_TX_0" },
+	{ "SEN_TDM_TX_1", "Senary TDM1 Capture", "capture", "SEN_TDM_TX_1" },
+	{ "SEN_TDM_TX_2", "Senary TDM2 Capture", "capture", "SEN_TDM_TX_2" },
+	{ "SEN_TDM_TX_3", "Senary TDM3 Capture", "capture", "SEN_TDM_TX_3" },
+	{ "SEN_TDM_TX_4", "Senary TDM4 Capture", "capture", "SEN_TDM_TX_4" },
+	{ "SEN_TDM_TX_5", "Senary TDM5 Capture", "capture", "SEN_TDM_TX_5" },
+	{ "SEN_TDM_TX_6", "Senary TDM6 Capture", "capture", "SEN_TDM_TX_6" },
+	{ "SEN_TDM_TX_7", "Senary TDM7 Capture", "capture", "SEN_TDM_TX_7" },
+	{ "SEP_TDM_RX_0", "Septenary TDM0 Playback", "playback", "SEP_TDM_RX_0" },
+	{ "SEP_TDM_RX_1", "Septenary TDM1 Playback", "playback", "SEP_TDM_RX_1" },
+	{ "SEP_TDM_RX_2", "Septenary TDM2 Playback", "playback", "SEP_TDM_RX_2" },
+	{ "SEP_TDM_RX_3", "Septenary TDM3 Playback", "playback", "SEP_TDM_RX_3" },
+	{ "SEP_TDM_RX_4", "Septenary TDM4 Playback", "playback", "SEP_TDM_RX_4" },
+	{ "SEP_TDM_RX_5", "Septenary TDM5 Playback", "playback", "SEP_TDM_RX_5" },
+	{ "SEP_TDM_RX_6", "Septenary TDM6 Playback", "playback", "SEP_TDM_RX_6" },
+	{ "SEP_TDM_RX_7", "Septenary TDM7 Playback", "playback", "SEP_TDM_RX_7" },
+	{ "SEP_TDM_TX_0", "Septenary TDM0 Capture", "capture", "SEP_TDM_TX_0" },
+	{ "SEP_TDM_TX_1", "Septenary TDM1 Capture", "capture", "SEP_TDM_TX_1" },
+	{ "SEP_TDM_TX_2", "Septenary TDM2 Capture", "capture", "SEP_TDM_TX_2" },
+	{ "SEP_TDM_TX_3", "Septenary TDM3 Capture", "capture", "SEP_TDM_TX_3" },
+	{ "SEP_TDM_TX_4", "Septenary TDM4 Capture", "capture", "SEP_TDM_TX_4" },
+	{ "SEP_TDM_TX_5", "Septenary TDM5 Capture", "capture", "SEP_TDM_TX_5" },
+	{ "SEP_TDM_TX_6", "Septenary TDM6 Capture", "capture", "SEP_TDM_TX_6" },
+	{ "SEP_TDM_TX_7", "Septenary TDM7 Capture", "capture", "SEP_TDM_TX_7" },
+	{ "HSIF0_TDM_RX_0", "Hsif0 TDM0 Playback", "playback", "HSIF0_TDM_RX_0" },
+	{ "HSIF0_TDM_RX_1", "Hsif0 TDM1 Playback", "playback", "HSIF0_TDM_RX_1" },
+	{ "HSIF0_TDM_RX_2", "Hsif0 TDM2 Playback", "playback", "HSIF0_TDM_RX_2" },
+	{ "HSIF0_TDM_RX_3", "Hsif0 TDM3 Playback", "playback", "HSIF0_TDM_RX_3" },
+	{ "HSIF0_TDM_RX_4", "Hsif0 TDM4 Playback", "playback", "HSIF0_TDM_RX_4" },
+	{ "HSIF0_TDM_RX_5", "Hsif0 TDM5 Playback", "playback", "HSIF0_TDM_RX_5" },
+	{ "HSIF0_TDM_RX_6", "Hsif0 TDM6 Playback", "playback", "HSIF0_TDM_RX_6" },
+	{ "HSIF0_TDM_RX_7", "Hsif0 TDM7 Playback", "playback", "HSIF0_TDM_RX_7" },
+	{ "HSIF0_TDM_TX_0", "Hsif0 TDM0 Capture", "capture", "HSIF0_TDM_TX_0" },
+	{ "HSIF0_TDM_TX_1", "Hsif0 TDM1 Capture", "capture", "HSIF0_TDM_TX_1" },
+	{ "HSIF0_TDM_TX_2", "Hsif0 TDM2 Capture", "capture", "HSIF0_TDM_TX_2" },
+	{ "HSIF0_TDM_TX_3", "Hsif0 TDM3 Capture", "capture", "HSIF0_TDM_TX_3" },
+	{ "HSIF0_TDM_TX_4", "Hsif0 TDM4 Capture", "capture", "HSIF0_TDM_TX_4" },
+	{ "HSIF0_TDM_TX_5", "Hsif0 TDM5 Capture", "capture", "HSIF0_TDM_TX_5" },
+	{ "HSIF0_TDM_TX_6", "Hsif0 TDM6 Capture", "capture", "HSIF0_TDM_TX_6" },
+	{ "HSIF0_TDM_TX_7", "Hsif0 TDM7 Capture", "capture", "HSIF0_TDM_TX_7" },
+	{ "HSIF1_TDM_RX_0", "Hsif1 TDM0 Playback", "playback", "HSIF1_TDM_RX_0" },
+	{ "HSIF1_TDM_RX_1", "Hsif1 TDM1 Playback", "playback", "HSIF1_TDM_RX_1" },
+	{ "HSIF1_TDM_RX_2", "Hsif1 TDM2 Playback", "playback", "HSIF1_TDM_RX_2" },
+	{ "HSIF1_TDM_RX_3", "Hsif1 TDM3 Playback", "playback", "HSIF1_TDM_RX_3" },
+	{ "HSIF1_TDM_RX_4", "Hsif1 TDM4 Playback", "playback", "HSIF1_TDM_RX_4" },
+	{ "HSIF1_TDM_RX_5", "Hsif1 TDM5 Playback", "playback", "HSIF1_TDM_RX_5" },
+	{ "HSIF1_TDM_RX_6", "Hsif1 TDM6 Playback", "playback", "HSIF1_TDM_RX_6" },
+	{ "HSIF1_TDM_RX_7", "Hsif1 TDM7 Playback", "playback", "HSIF1_TDM_RX_7" },
+	{ "HSIF1_TDM_TX_0", "Hsif1 TDM0 Capture", "capture", "HSIF1_TDM_TX_0" },
+	{ "HSIF1_TDM_TX_1", "Hsif1 TDM1 Capture", "capture", "HSIF1_TDM_TX_1" },
+	{ "HSIF1_TDM_TX_2", "Hsif1 TDM2 Capture", "capture", "HSIF1_TDM_TX_2" },
+	{ "HSIF1_TDM_TX_3", "Hsif1 TDM3 Capture", "capture", "HSIF1_TDM_TX_3" },
+	{ "HSIF1_TDM_TX_4", "Hsif1 TDM4 Capture", "capture", "HSIF1_TDM_TX_4" },
+	{ "HSIF1_TDM_TX_5", "Hsif1 TDM5 Capture", "capture", "HSIF1_TDM_TX_5" },
+	{ "HSIF1_TDM_TX_6", "Hsif1 TDM6 Capture", "capture", "HSIF1_TDM_TX_6" },
+	{ "HSIF1_TDM_TX_7", "Hsif1 TDM7 Capture", "capture", "HSIF1_TDM_TX_7" },
+	{ "HSIF2_TDM_RX_0", "Hsif2 TDM0 Playback", "playback", "HSIF2_TDM_RX_0" },
+	{ "HSIF2_TDM_RX_1", "Hsif2 TDM1 Playback", "playback", "HSIF2_TDM_RX_1" },
+	{ "HSIF2_TDM_RX_2", "Hsif2 TDM2 Playback", "playback", "HSIF2_TDM_RX_2" },
+	{ "HSIF2_TDM_RX_3", "Hsif2 TDM3 Playback", "playback", "HSIF2_TDM_RX_3" },
+	{ "HSIF2_TDM_RX_4", "Hsif2 TDM4 Playback", "playback", "HSIF2_TDM_RX_4" },
+	{ "HSIF2_TDM_RX_5", "Hsif2 TDM5 Playback", "playback", "HSIF2_TDM_RX_5" },
+	{ "HSIF2_TDM_RX_6", "Hsif2 TDM6 Playback", "playback", "HSIF2_TDM_RX_6" },
+	{ "HSIF2_TDM_RX_7", "Hsif2 TDM7 Playback", "playback", "HSIF2_TDM_RX_7" },
+	{ "HSIF2_TDM_TX_0", "Hsif2 TDM0 Capture", "capture", "HSIF2_TDM_TX_0" },
+	{ "HSIF2_TDM_TX_1", "Hsif2 TDM1 Capture", "capture", "HSIF2_TDM_TX_1" },
+	{ "HSIF2_TDM_TX_2", "Hsif2 TDM2 Capture", "capture", "HSIF2_TDM_TX_2" },
+	{ "HSIF2_TDM_TX_3", "Hsif2 TDM3 Capture", "capture", "HSIF2_TDM_TX_3" },
+	{ "HSIF2_TDM_TX_4", "Hsif2 TDM4 Capture", "capture", "HSIF2_TDM_TX_4" },
+	{ "HSIF2_TDM_TX_5", "Hsif2 TDM5 Capture", "capture", "HSIF2_TDM_TX_5" },
+	{ "HSIF2_TDM_TX_6", "Hsif2 TDM6 Capture", "capture", "HSIF2_TDM_TX_6" },
+	{ "HSIF2_TDM_TX_7", "Hsif2 TDM7 Capture", "capture", "HSIF2_TDM_TX_7" },
+	{ "WSA_CDC_DMA_RX_0", "WSA CDC DMA0 Playback", "playback", "WSA_CDC_DMA_RX_0" },
+	{ "WSA_CDC_DMA_TX_0", "WSA CDC DMA0 Capture", "capture", "WSA_CDC_DMA_TX_0" },
+	{ "WSA_CDC_DMA_RX_1", "WSA CDC DMA1 Playback", "playback", "WSA_CDC_DMA_RX_1" },
+	{ "WSA_CDC_DMA_TX_1", "WSA CDC DMA1 Capture", "capture", "WSA_CDC_DMA_TX_1" },
+	{ "WSA_CDC_DMA_TX_2", "WSA CDC DMA2 Capture", "capture", "WSA_CDC_DMA_TX_2" },
+	{ "VA_CDC_DMA_TX_0", "VA CDC DMA0 Capture", "capture", "VA_CDC_DMA_TX_0" },
+	{ "VA_CDC_DMA_TX_1", "VA CDC DMA1 Capture", "capture", "VA_CDC_DMA_TX_1" },
+	{ "VA_CDC_DMA_TX_2", "VA CDC DMA2 Capture", "capture", "VA_CDC_DMA_TX_2" },
+	{ "RX_CDC_DMA_RX_0", "RX CDC DMA0 Playback", "playback", "RX_CDC_DMA_RX_0" },
+	{ "TX_CDC_DMA_TX_0", "TX CDC DMA0 Capture", "capture", "TX_CDC_DMA_TX_0" },
+	{ "RX_CDC_DMA_RX_1", "RX CDC DMA1 Playback", "playback", "RX_CDC_DMA_RX_1" },
+	{ "TX_CDC_DMA_TX_1", "TX CDC DMA1 Capture", "capture", "TX_CDC_DMA_TX_1" },
+	{ "RX_CDC_DMA_RX_2", "RX CDC DMA2 Playback", "playback", "RX_CDC_DMA_RX_2" },
+	{ "RX_CDC_DMA_RX_3", "TX CDC DMA2 Capture", "capture", "TX_CDC_DMA_TX_2" },
+	{ "RX_CDC_DMA_RX_3", "RX CDC DMA3 Playback", "playback", "RX_CDC_DMA_RX_3" },
+	{ "TX_CDC_DMA_TX_3", "TX CDC DMA3 Capture", "capture", "TX_CDC_DMA_TX_3" },
+	{ "RX_CDC_DMA_RX_4", "RX CDC DMA4 Playback", "playback", "RX_CDC_DMA_RX_4" },
+	{ "TX_CDC_DMA_TX_4", "TX CDC DMA4 Capture", "capture", "TX_CDC_DMA_TX_4" },
+	{ "RX_CDC_DMA_RX_5", "RX CDC DMA5 Playback", "playback", "RX_CDC_DMA_RX_5" },
+	{ "TX_CDC_DMA_TX_5", "TX CDC DMA5 Capture", "capture", "TX_CDC_DMA_TX_5" },
+	{ "RX_CDC_DMA_RX_6", "RX CDC DMA6 Playback", "playback", "RX_CDC_DMA_RX_6" },
+	{ "RX_CDC_DMA_RX_7", "RX CDC DMA7 Playback", "playback", "RX_CDC_DMA_RX_7" },
+};
+#define msm_aif_name(dai, dir) msm_aif_lookup(msm_aif_tbl, ARRAY_SIZE(msm_aif_tbl), \
+	(dai)->driver->name, (dai)->driver->dir.stream_name, #dir)
+
 static int msm_dai_q6_dai_add_route(struct snd_soc_dai *dai)
 {
 	struct snd_soc_dapm_route intercon;
@@ -1215,10 +1487,10 @@ static int msm_dai_q6_dai_add_route(struct snd_soc_dai *dai)
 	dapm = snd_soc_component_get_dapm(dai->component);
 	memset(&intercon, 0, sizeof(intercon));
 	if (dai->driver->playback.stream_name &&
-		dai->driver->playback.aif_name) {
+		msm_aif_name(dai, playback)) {
 		dev_dbg(dai->dev, "%s: add route for widget %s",
 				__func__, dai->driver->playback.stream_name);
-		intercon.source = dai->driver->playback.aif_name;
+		intercon.source = msm_aif_name(dai, playback);
 		intercon.sink = dai->driver->playback.stream_name;
 		dev_dbg(dai->dev, "%s: src %s sink %s\n",
 				__func__, intercon.source, intercon.sink);
@@ -1226,10 +1498,10 @@ static int msm_dai_q6_dai_add_route(struct snd_soc_dai *dai)
 		snd_soc_dapm_ignore_suspend(dapm, intercon.sink);
 	}
 	if (dai->driver->capture.stream_name &&
-		dai->driver->capture.aif_name) {
+		msm_aif_name(dai, capture)) {
 		dev_dbg(dai->dev, "%s: add route for widget %s",
 				__func__, dai->driver->capture.stream_name);
-		intercon.sink = dai->driver->capture.aif_name;
+		intercon.sink = msm_aif_name(dai, capture);
 		intercon.source = dai->driver->capture.stream_name;
 		dev_dbg(dai->dev, "%s: src %s sink %s\n",
 				__func__, intercon.source, intercon.sink);
@@ -1936,7 +2208,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "AUX PCM Playback",
-			.aif_name = "AUX_PCM_RX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -1946,7 +2217,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 		},
 		.capture = {
 			.stream_name = "AUX PCM Capture",
-			.aif_name = "AUX_PCM_TX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -1963,7 +2233,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Sec AUX PCM Playback",
-			.aif_name = "SEC_AUX_PCM_RX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -1973,7 +2242,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 		},
 		.capture = {
 			.stream_name = "Sec AUX PCM Capture",
-			.aif_name = "SEC_AUX_PCM_TX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -1990,7 +2258,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tert AUX PCM Playback",
-			.aif_name = "TERT_AUX_PCM_RX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2000,7 +2267,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 		},
 		.capture = {
 			.stream_name = "Tert AUX PCM Capture",
-			.aif_name = "TERT_AUX_PCM_TX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2017,7 +2283,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quat AUX PCM Playback",
-			.aif_name = "QUAT_AUX_PCM_RX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2027,7 +2292,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 		},
 		.capture = {
 			.stream_name = "Quat AUX PCM Capture",
-			.aif_name = "QUAT_AUX_PCM_TX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2044,7 +2308,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quin AUX PCM Playback",
-			.aif_name = "QUIN_AUX_PCM_RX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2054,7 +2317,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 		},
 		.capture = {
 			.stream_name = "Quin AUX PCM Capture",
-			.aif_name = "QUIN_AUX_PCM_TX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2071,7 +2333,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Sen AUX PCM Playback",
-			.aif_name = "SEN_AUX_PCM_RX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2081,7 +2342,6 @@ static struct snd_soc_dai_driver msm_dai_q6_aux_pcm_dai[] = {
 		},
 		.capture = {
 			.stream_name = "Sen AUX PCM Capture",
-			.aif_name = "SEN_AUX_PCM_TX",
 			.rates = (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000),
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
 			.channels_min = 1,
@@ -2568,20 +2828,20 @@ static int msm_dai_q6_spdif_dai_probe(struct snd_soc_dai *dai)
 	memset(&intercon, 0, sizeof(intercon));
 	if (!rc && dai && dai->driver) {
 		if (dai->driver->playback.stream_name &&
-				dai->driver->playback.aif_name) {
+				msm_aif_name(dai, playback)) {
 			dev_dbg(dai->dev, "%s: add route for widget %s",
 				__func__, dai->driver->playback.stream_name);
-			intercon.source = dai->driver->playback.aif_name;
+			intercon.source = msm_aif_name(dai, playback);
 			intercon.sink = dai->driver->playback.stream_name;
 			dev_dbg(dai->dev, "%s: src %s sink %s\n",
 				__func__, intercon.source, intercon.sink);
 			snd_soc_dapm_add_routes(dapm, &intercon, 1);
 		}
 		if (dai->driver->capture.stream_name &&
-				dai->driver->capture.aif_name) {
+				msm_aif_name(dai, capture)) {
 			dev_dbg(dai->dev, "%s: add route for widget %s",
 				__func__, dai->driver->capture.stream_name);
-			intercon.sink = dai->driver->capture.aif_name;
+			intercon.sink = msm_aif_name(dai, capture);
 			intercon.source = dai->driver->capture.stream_name;
 			dev_dbg(dai->dev, "%s: src %s sink %s\n",
 				__func__, intercon.source, intercon.sink);
@@ -2634,7 +2894,6 @@ static struct snd_soc_dai_driver msm_dai_q6_spdif_spdif_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary SPDIF Playback",
-			.aif_name = "PRI_SPDIF_RX",
 			.rates = SNDRV_PCM_RATE_32000 |
 				 SNDRV_PCM_RATE_44100 |
 				 SNDRV_PCM_RATE_48000 |
@@ -2658,7 +2917,6 @@ static struct snd_soc_dai_driver msm_dai_q6_spdif_spdif_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary SPDIF Playback",
-			.aif_name = "SEC_SPDIF_RX",
 			.rates = SNDRV_PCM_RATE_32000 |
 				 SNDRV_PCM_RATE_44100 |
 				 SNDRV_PCM_RATE_48000 |
@@ -2685,7 +2943,6 @@ static struct snd_soc_dai_driver msm_dai_q6_spdif_spdif_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary SPDIF Capture",
-			.aif_name = "PRI_SPDIF_TX",
 			.rates = SNDRV_PCM_RATE_32000 |
 				 SNDRV_PCM_RATE_44100 |
 				 SNDRV_PCM_RATE_48000 |
@@ -2709,7 +2966,6 @@ static struct snd_soc_dai_driver msm_dai_q6_spdif_spdif_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary SPDIF Capture",
-			.aif_name = "SEC_SPDIF_TX",
 			.rates = SNDRV_PCM_RATE_32000 |
 				 SNDRV_PCM_RATE_44100 |
 				 SNDRV_PCM_RATE_48000 |
@@ -4749,7 +5005,6 @@ static struct snd_soc_dai_driver msm_dai_q6_afe_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "AFE Playback",
-			.aif_name = "PCM_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -4784,7 +5039,6 @@ static struct snd_soc_dai_driver msm_dai_q6_afe_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "AFE Playback1",
-			.aif_name = "PCM_RX1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -4805,7 +5059,6 @@ static struct snd_soc_dai_driver msm_dai_q6_afe_lb_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "AFE Loopback Capture",
-			.aif_name = "AFE_LOOPBACK_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 			 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 			 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -4829,7 +5082,6 @@ static struct snd_soc_dai_driver msm_dai_q6_afe_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "AFE Capture",
-			.aif_name = "PCM_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -4881,7 +5133,6 @@ static struct snd_soc_dai_driver msm_dai_q6_afe_cap_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_bt_sco_rx_dai = {
 	.playback = {
 		.stream_name = "Internal BT-SCO Playback",
-		.aif_name = "INT_BT_SCO_RX",
 		.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
 		.channels_min = 1,
@@ -4898,7 +5149,6 @@ static struct snd_soc_dai_driver msm_dai_q6_bt_sco_rx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_bt_a2dp_rx_dai = {
 	.playback = {
 		.stream_name = "Internal BT-A2DP Playback",
-		.aif_name = "INT_BT_A2DP_RX",
 		.rates = SNDRV_PCM_RATE_48000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
 		.channels_min = 1,
@@ -4915,7 +5165,6 @@ static struct snd_soc_dai_driver msm_dai_q6_bt_a2dp_rx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_bt_sco_tx_dai = {
 	.capture = {
 		.stream_name = "Internal BT-SCO Capture",
-		.aif_name = "INT_BT_SCO_TX",
 		.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
 		.channels_min = 1,
@@ -4932,7 +5181,6 @@ static struct snd_soc_dai_driver msm_dai_q6_bt_sco_tx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_fm_rx_dai = {
 	.playback = {
 		.stream_name = "Internal FM Playback",
-		.aif_name = "INT_FM_RX",
 		.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 		SNDRV_PCM_RATE_16000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -4950,7 +5198,6 @@ static struct snd_soc_dai_driver msm_dai_q6_fm_rx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_fm_tx_dai = {
 	.capture = {
 		.stream_name = "Internal FM Capture",
-		.aif_name = "INT_FM_TX",
 		.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 		SNDRV_PCM_RATE_16000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -4969,7 +5216,6 @@ static struct snd_soc_dai_driver msm_dai_q6_voc_playback_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Voice Farend Playback",
-			.aif_name = "VOICE_PLAYBACK_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				 SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -4986,7 +5232,6 @@ static struct snd_soc_dai_driver msm_dai_q6_voc_playback_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Voice2 Farend Playback",
-			.aif_name = "VOICE2_PLAYBACK_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				 SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -5006,7 +5251,6 @@ static struct snd_soc_dai_driver msm_dai_q6_incall_record_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Voice Uplink Capture",
-			.aif_name = "INCALL_RECORD_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -5023,7 +5267,6 @@ static struct snd_soc_dai_driver msm_dai_q6_incall_record_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Voice Downlink Capture",
-			.aif_name = "INCALL_RECORD_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -5042,7 +5285,6 @@ static struct snd_soc_dai_driver msm_dai_q6_incall_record_dai[] = {
 static struct snd_soc_dai_driver msm_dai_q6_proxy_tx_dai = {
 	.capture = {
 		.stream_name = "Proxy Capture",
-		.aif_name = "PROXY_TX",
 		.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -5060,7 +5302,6 @@ static struct snd_soc_dai_driver msm_dai_q6_proxy_tx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_proxy_rx_dai = {
 	.playback = {
 		.stream_name = "Proxy Playback",
-		.aif_name = "PROXY_RX",
 		.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 		.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -5078,7 +5319,6 @@ static struct snd_soc_dai_driver msm_dai_q6_proxy_rx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_usb_rx_dai = {
 	.playback = {
 		.stream_name = "USB Audio Playback",
-		.aif_name = "USB_AUDIO_RX",
 		.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 			 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 			 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -5102,7 +5342,6 @@ static struct snd_soc_dai_driver msm_dai_q6_usb_rx_dai = {
 static struct snd_soc_dai_driver msm_dai_q6_usb_tx_dai = {
 	.capture = {
 		.stream_name = "USB Audio Capture",
-		.aif_name = "USB_AUDIO_TX",
 		.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 			 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 			 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -5425,7 +5664,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus Playback",
-			.aif_name = "SLIMBUS_0_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5441,7 +5679,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus1 Playback",
-			.aif_name = "SLIMBUS_1_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5457,7 +5694,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus2 Playback",
-			.aif_name = "SLIMBUS_2_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5473,7 +5709,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus3 Playback",
-			.aif_name = "SLIMBUS_3_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5489,7 +5724,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus4 Playback",
-			.aif_name = "SLIMBUS_4_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5505,7 +5739,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus6 Playback",
-			.aif_name = "SLIMBUS_6_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5521,7 +5754,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus5 Playback",
-			.aif_name = "SLIMBUS_5_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5537,7 +5769,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus7 Playback",
-			.aif_name = "SLIMBUS_7_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5553,7 +5784,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus8 Playback",
-			.aif_name = "SLIMBUS_8_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5569,7 +5799,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_rx_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Slimbus9 Playback",
-			.aif_name = "SLIMBUS_9_RX",
 			.rates = SNDRV_PCM_RATE_8000_384000,
 			.formats = DAI_FORMATS_S16_S24_S32_LE,
 			.channels_min = 1,
@@ -5588,7 +5817,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus Capture",
-			.aif_name = "SLIMBUS_0_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5608,7 +5836,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus1 Capture",
-			.aif_name = "SLIMBUS_1_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5628,7 +5855,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus2 Capture",
-			.aif_name = "SLIMBUS_2_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5647,7 +5873,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus3 Capture",
-			.aif_name = "SLIMBUS_3_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5666,7 +5891,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus4 Capture",
-			.aif_name = "SLIMBUS_4_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5686,7 +5910,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus5 Capture",
-			.aif_name = "SLIMBUS_5_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5705,7 +5928,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus6 Capture",
-			.aif_name = "SLIMBUS_6_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5724,7 +5946,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus7 Capture",
-			.aif_name = "SLIMBUS_7_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5744,7 +5965,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus8 Capture",
-			.aif_name = "SLIMBUS_8_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -5764,7 +5984,6 @@ static struct snd_soc_dai_driver msm_dai_q6_slimbus_tx_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Slimbus9 Capture",
-			.aif_name = "SLIMBUS_9_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 			SNDRV_PCM_RATE_44100 | SNDRV_PCM_RATE_48000 |
 			SNDRV_PCM_RATE_88200 | SNDRV_PCM_RATE_96000 |
@@ -6442,7 +6661,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary MI2S Playback",
-			.aif_name = "PRI_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6465,7 +6683,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary MI2S Capture",
-			.aif_name = "PRI_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6484,7 +6701,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary MI2S Playback",
-			.aif_name = "SEC_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6503,7 +6719,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary MI2S Capture",
-			.aif_name = "SEC_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6522,7 +6737,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary MI2S Playback",
-			.aif_name = "TERT_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6541,7 +6755,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary MI2S Capture",
-			.aif_name = "TERT_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6560,7 +6773,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary MI2S Playback",
-			.aif_name = "QUAT_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6579,7 +6791,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary MI2S Capture",
-			.aif_name = "QUAT_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -6598,7 +6809,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary MI2S Playback",
-			.aif_name = "QUIN_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -6615,7 +6825,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary MI2S Capture",
-			.aif_name = "QUIN_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6631,7 +6840,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary MI2S Playback",
-			.aif_name = "SEN_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6647,7 +6855,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary MI2S Capture",
-			.aif_name = "SENARY_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6663,7 +6870,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary MI2S Playback SD1",
-			.aif_name = "SEC_MI2S_RX_SD1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6675,7 +6881,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT0 MI2S Playback",
-			.aif_name = "INT0_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_44100 |
 			SNDRV_PCM_RATE_96000 | SNDRV_PCM_RATE_192000,
@@ -6694,7 +6899,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT0 MI2S Capture",
-			.aif_name = "INT0_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6710,7 +6914,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT1 MI2S Playback",
-			.aif_name = "INT1_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -6728,7 +6931,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT1 MI2S Capture",
-			.aif_name = "INT1_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6744,7 +6946,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT2 MI2S Playback",
-			.aif_name = "INT2_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -6762,7 +6963,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT2 MI2S Capture",
-			.aif_name = "INT2_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6778,7 +6978,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT3 MI2S Playback",
-			.aif_name = "INT3_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -6796,7 +6995,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT3 MI2S Capture",
-			.aif_name = "INT3_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6812,7 +7010,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT4 MI2S Playback",
-			.aif_name = "INT4_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_96000 |
 			SNDRV_PCM_RATE_192000,
@@ -6831,7 +7028,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT4 MI2S Capture",
-			.aif_name = "INT4_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6847,7 +7043,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT5 MI2S Playback",
-			.aif_name = "INT5_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -6865,7 +7060,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT5 MI2S Capture",
-			.aif_name = "INT5_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -6881,7 +7075,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "INT6 MI2S Playback",
-			.aif_name = "INT6_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE |
@@ -6899,7 +7092,6 @@ static struct snd_soc_dai_driver msm_dai_q6_mi2s_dai[] = {
 	{
 		.capture = {
 			.stream_name = "INT6 MI2S Capture",
-			.aif_name = "INT6_MI2S_TX",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 			SNDRV_PCM_RATE_16000,
 			.formats = SNDRV_PCM_FMTBIT_S16_LE,
@@ -7665,7 +7857,6 @@ static struct snd_soc_dai_driver msm_dai_q6_meta_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary META MI2S Playback",
-			.aif_name = "PRI_META_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -7688,7 +7879,6 @@ static struct snd_soc_dai_driver msm_dai_q6_meta_mi2s_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary META MI2S Playback",
-			.aif_name = "SEC_META_MI2S_RX",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				 SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				 SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -11885,7 +12075,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM0 Playback",
-			.aif_name = "PRI_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -11906,7 +12095,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM1 Playback",
-			.aif_name = "PRI_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -11927,7 +12115,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM2 Playback",
-			.aif_name = "PRI_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -11948,7 +12135,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM3 Playback",
-			.aif_name = "PRI_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -11969,7 +12155,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM4 Playback",
-			.aif_name = "PRI_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -11990,7 +12175,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM5 Playback",
-			.aif_name = "PRI_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12011,7 +12195,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM6 Playback",
-			.aif_name = "PRI_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12032,7 +12215,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Primary TDM7 Playback",
-			.aif_name = "PRI_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12053,7 +12235,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM0 Capture",
-			.aif_name = "PRI_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12074,7 +12255,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM1 Capture",
-			.aif_name = "PRI_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12095,7 +12275,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM2 Capture",
-			.aif_name = "PRI_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12116,7 +12295,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM3 Capture",
-			.aif_name = "PRI_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12137,7 +12315,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM4 Capture",
-			.aif_name = "PRI_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12158,7 +12335,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM5 Capture",
-			.aif_name = "PRI_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12179,7 +12355,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM6 Capture",
-			.aif_name = "PRI_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12200,7 +12375,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Primary TDM7 Capture",
-			.aif_name = "PRI_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12221,7 +12395,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM0 Playback",
-			.aif_name = "SEC_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12242,7 +12415,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM1 Playback",
-			.aif_name = "SEC_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12263,7 +12435,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM2 Playback",
-			.aif_name = "SEC_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12284,7 +12455,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM3 Playback",
-			.aif_name = "SEC_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12305,7 +12475,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM4 Playback",
-			.aif_name = "SEC_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12326,7 +12495,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM5 Playback",
-			.aif_name = "SEC_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12347,7 +12515,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM6 Playback",
-			.aif_name = "SEC_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12368,7 +12535,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Secondary TDM7 Playback",
-			.aif_name = "SEC_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12389,7 +12555,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM0 Capture",
-			.aif_name = "SEC_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12410,7 +12575,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM1 Capture",
-			.aif_name = "SEC_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12431,7 +12595,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM2 Capture",
-			.aif_name = "SEC_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12452,7 +12615,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM3 Capture",
-			.aif_name = "SEC_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12473,7 +12635,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM4 Capture",
-			.aif_name = "SEC_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12494,7 +12655,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM5 Capture",
-			.aif_name = "SEC_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12515,7 +12675,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM6 Capture",
-			.aif_name = "SEC_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12536,7 +12695,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Secondary TDM7 Capture",
-			.aif_name = "SEC_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12557,7 +12715,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM0 Playback",
-			.aif_name = "TERT_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12578,7 +12735,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM1 Playback",
-			.aif_name = "TERT_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12599,7 +12755,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM2 Playback",
-			.aif_name = "TERT_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12620,7 +12775,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM3 Playback",
-			.aif_name = "TERT_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12641,7 +12795,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM4 Playback",
-			.aif_name = "TERT_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12662,7 +12815,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM5 Playback",
-			.aif_name = "TERT_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12683,7 +12835,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM6 Playback",
-			.aif_name = "TERT_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12704,7 +12855,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Tertiary TDM7 Playback",
-			.aif_name = "TERT_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12725,7 +12875,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM0 Capture",
-			.aif_name = "TERT_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12746,7 +12895,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM1 Capture",
-			.aif_name = "TERT_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12767,7 +12915,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM2 Capture",
-			.aif_name = "TERT_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12788,7 +12935,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM3 Capture",
-			.aif_name = "TERT_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12809,7 +12955,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM4 Capture",
-			.aif_name = "TERT_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12830,7 +12975,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM5 Capture",
-			.aif_name = "TERT_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12851,7 +12995,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM6 Capture",
-			.aif_name = "TERT_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12872,7 +13015,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Tertiary TDM7 Capture",
-			.aif_name = "TERT_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12893,7 +13035,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM0 Playback",
-			.aif_name = "QUAT_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12914,7 +13055,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM1 Playback",
-			.aif_name = "QUAT_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12935,7 +13075,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM2 Playback",
-			.aif_name = "QUAT_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12956,7 +13095,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM3 Playback",
-			.aif_name = "QUAT_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12977,7 +13115,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM4 Playback",
-			.aif_name = "QUAT_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -12998,7 +13135,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM5 Playback",
-			.aif_name = "QUAT_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13019,7 +13155,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM6 Playback",
-			.aif_name = "QUAT_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13040,7 +13175,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quaternary TDM7 Playback",
-			.aif_name = "QUAT_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13061,7 +13195,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM0 Capture",
-			.aif_name = "QUAT_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13082,7 +13215,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM1 Capture",
-			.aif_name = "QUAT_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13103,7 +13235,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM2 Capture",
-			.aif_name = "QUAT_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13124,7 +13255,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM3 Capture",
-			.aif_name = "QUAT_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13145,7 +13275,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM4 Capture",
-			.aif_name = "QUAT_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13166,7 +13295,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM5 Capture",
-			.aif_name = "QUAT_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13187,7 +13315,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM6 Capture",
-			.aif_name = "QUAT_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13208,7 +13335,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quaternary TDM7 Capture",
-			.aif_name = "QUAT_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13229,7 +13355,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM0 Playback",
-			.aif_name = "QUIN_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13250,7 +13375,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM1 Playback",
-			.aif_name = "QUIN_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13271,7 +13395,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM2 Playback",
-			.aif_name = "QUIN_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13292,7 +13415,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM3 Playback",
-			.aif_name = "QUIN_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13313,7 +13435,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM4 Playback",
-			.aif_name = "QUIN_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13334,7 +13455,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM5 Playback",
-			.aif_name = "QUIN_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13355,7 +13475,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM6 Playback",
-			.aif_name = "QUIN_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13376,7 +13495,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Quinary TDM7 Playback",
-			.aif_name = "QUIN_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13397,7 +13515,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM0 Capture",
-			.aif_name = "QUIN_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13418,7 +13535,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM1 Capture",
-			.aif_name = "QUIN_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13439,7 +13555,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM2 Capture",
-			.aif_name = "QUIN_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13460,7 +13575,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM3 Capture",
-			.aif_name = "QUIN_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13481,7 +13595,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM4 Capture",
-			.aif_name = "QUIN_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13502,7 +13615,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM5 Capture",
-			.aif_name = "QUIN_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13523,7 +13635,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM6 Capture",
-			.aif_name = "QUIN_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13544,7 +13655,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Quinary TDM7 Capture",
-			.aif_name = "QUIN_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13565,7 +13675,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM0 Playback",
-			.aif_name = "SEN_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13586,7 +13695,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM1 Playback",
-			.aif_name = "SEN_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13607,7 +13715,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM2 Playback",
-			.aif_name = "SEN_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13628,7 +13735,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM3 Playback",
-			.aif_name = "SEN_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13649,7 +13755,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM4 Playback",
-			.aif_name = "SEN_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13670,7 +13775,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM5 Playback",
-			.aif_name = "SEN_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13691,7 +13795,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM6 Playback",
-			.aif_name = "SEN_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13712,7 +13815,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Senary TDM7 Playback",
-			.aif_name = "SEN_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13733,7 +13835,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM0 Capture",
-			.aif_name = "SEN_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13754,7 +13855,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM1 Capture",
-			.aif_name = "SEN_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13775,7 +13875,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM2 Capture",
-			.aif_name = "SEN_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13796,7 +13895,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM3 Capture",
-			.aif_name = "SEN_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13817,7 +13915,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM4 Capture",
-			.aif_name = "SEN_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13838,7 +13935,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM5 Capture",
-			.aif_name = "SEN_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13859,7 +13955,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM6 Capture",
-			.aif_name = "SEN_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13880,7 +13975,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Senary TDM7 Capture",
-			.aif_name = "SEN_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13901,7 +13995,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM0 Playback",
-			.aif_name = "SEP_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13922,7 +14015,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM1 Playback",
-			.aif_name = "SEP_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13943,7 +14035,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM2 Playback",
-			.aif_name = "SEP_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13964,7 +14055,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM3 Playback",
-			.aif_name = "SEP_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -13985,7 +14075,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM4 Playback",
-			.aif_name = "SEP_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14006,7 +14095,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM5 Playback",
-			.aif_name = "SEP_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14027,7 +14115,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM6 Playback",
-			.aif_name = "SEP_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14048,7 +14135,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Septenary TDM7 Playback",
-			.aif_name = "SEP_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14069,7 +14155,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM0 Capture",
-			.aif_name = "SEP_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14090,7 +14175,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM1 Capture",
-			.aif_name = "SEP_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14111,7 +14195,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM2 Capture",
-			.aif_name = "SEP_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14132,7 +14215,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM3 Capture",
-			.aif_name = "SEP_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14153,7 +14235,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM4 Capture",
-			.aif_name = "SEP_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14174,7 +14255,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM5 Capture",
-			.aif_name = "SEP_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14195,7 +14275,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM6 Capture",
-			.aif_name = "SEP_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14216,7 +14295,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Septenary TDM7 Capture",
-			.aif_name = "SEP_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14237,7 +14315,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM0 Playback",
-			.aif_name = "HSIF0_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14258,7 +14335,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM1 Playback",
-			.aif_name = "HSIF0_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14279,7 +14355,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM2 Playback",
-			.aif_name = "HSIF0_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14300,7 +14375,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM3 Playback",
-			.aif_name = "HSIF0_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14321,7 +14395,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM4 Playback",
-			.aif_name = "HSIF0_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14342,7 +14415,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM5 Playback",
-			.aif_name = "HSIF0_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14363,7 +14435,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM6 Playback",
-			.aif_name = "HSIF0_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14384,7 +14455,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif0 TDM7 Playback",
-			.aif_name = "HSIF0_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14405,7 +14475,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM0 Capture",
-			.aif_name = "HSIF0_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14426,7 +14495,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM1 Capture",
-			.aif_name = "HSIF0_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14447,7 +14515,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM2 Capture",
-			.aif_name = "HSIF0_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14468,7 +14535,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM3 Capture",
-			.aif_name = "HSIF0_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14489,7 +14555,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM4 Capture",
-			.aif_name = "HSIF0_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14510,7 +14575,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM5 Capture",
-			.aif_name = "HSIF0_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14531,7 +14595,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM6 Capture",
-			.aif_name = "HSIF0_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14552,7 +14615,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif0 TDM7 Capture",
-			.aif_name = "HSIF0_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14573,7 +14635,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM0 Playback",
-			.aif_name = "HSIF1_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14594,7 +14655,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM1 Playback",
-			.aif_name = "HSIF1_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14615,7 +14675,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM2 Playback",
-			.aif_name = "HSIF1_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14636,7 +14695,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM3 Playback",
-			.aif_name = "HSIF1_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14657,7 +14715,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM4 Playback",
-			.aif_name = "HSIF1_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14678,7 +14735,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM5 Playback",
-			.aif_name = "HSIF1_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14699,7 +14755,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM6 Playback",
-			.aif_name = "HSIF1_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14720,7 +14775,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif1 TDM7 Playback",
-			.aif_name = "HSIF1_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14741,7 +14795,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM0 Capture",
-			.aif_name = "HSIF1_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14762,7 +14815,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM1 Capture",
-			.aif_name = "HSIF1_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14783,7 +14835,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM2 Capture",
-			.aif_name = "HSIF1_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14804,7 +14855,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM3 Capture",
-			.aif_name = "HSIF1_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14825,7 +14875,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM4 Capture",
-			.aif_name = "HSIF1_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14846,7 +14895,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM5 Capture",
-			.aif_name = "HSIF1_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14867,7 +14915,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM6 Capture",
-			.aif_name = "HSIF1_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14888,7 +14935,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif1 TDM7 Capture",
-			.aif_name = "HSIF1_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14909,7 +14955,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM0 Playback",
-			.aif_name = "HSIF2_TDM_RX_0",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14930,7 +14975,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM1 Playback",
-			.aif_name = "HSIF2_TDM_RX_1",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14951,7 +14995,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM2 Playback",
-			.aif_name = "HSIF2_TDM_RX_2",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14972,7 +15015,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM3 Playback",
-			.aif_name = "HSIF2_TDM_RX_3",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -14993,7 +15035,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM4 Playback",
-			.aif_name = "HSIF2_TDM_RX_4",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15014,7 +15055,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM5 Playback",
-			.aif_name = "HSIF2_TDM_RX_5",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15035,7 +15075,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM6 Playback",
-			.aif_name = "HSIF2_TDM_RX_6",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15056,7 +15095,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.playback = {
 			.stream_name = "Hsif2 TDM7 Playback",
-			.aif_name = "HSIF2_TDM_RX_7",
 			.rates = SNDRV_PCM_RATE_48000 | SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15077,7 +15115,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM0 Capture",
-			.aif_name = "HSIF2_TDM_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15098,7 +15135,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM1 Capture",
-			.aif_name = "HSIF2_TDM_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15119,7 +15155,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM2 Capture",
-			.aif_name = "HSIF2_TDM_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15140,7 +15175,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM3 Capture",
-			.aif_name = "HSIF2_TDM_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15161,7 +15195,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM4 Capture",
-			.aif_name = "HSIF2_TDM_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15182,7 +15215,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM5 Capture",
-			.aif_name = "HSIF2_TDM_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15203,7 +15235,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM6 Capture",
-			.aif_name = "HSIF2_TDM_TX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15224,7 +15255,6 @@ static struct snd_soc_dai_driver msm_dai_q6_tdm_dai[] = {
 	{
 		.capture = {
 			.stream_name = "Hsif2 TDM7 Capture",
-			.aif_name = "HSIF2_TDM_TX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_48000 |
 				SNDRV_PCM_RATE_176400 | SNDRV_PCM_RATE_352800,
@@ -15799,7 +15829,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "WSA CDC DMA0 Playback",
-			.aif_name = "WSA_CDC_DMA_RX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15825,7 +15854,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "WSA CDC DMA0 Capture",
-			.aif_name = "WSA_CDC_DMA_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15851,7 +15879,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "WSA CDC DMA1 Playback",
-			.aif_name = "WSA_CDC_DMA_RX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15877,7 +15904,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "WSA CDC DMA1 Capture",
-			.aif_name = "WSA_CDC_DMA_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15903,7 +15929,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "WSA CDC DMA2 Capture",
-			.aif_name = "WSA_CDC_DMA_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15929,7 +15954,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "VA CDC DMA0 Capture",
-			.aif_name = "VA_CDC_DMA_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15954,7 +15978,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "VA CDC DMA1 Capture",
-			.aif_name = "VA_CDC_DMA_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -15979,7 +16002,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "VA CDC DMA2 Capture",
-			.aif_name = "VA_CDC_DMA_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16004,7 +16026,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA0 Playback",
-			.aif_name = "RX_CDC_DMA_RX_0",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16030,7 +16051,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "TX CDC DMA0 Capture",
-			.aif_name = "TX_CDC_DMA_TX_0",
 			.rates = SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 |
@@ -16056,7 +16076,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA1 Playback",
-			.aif_name = "RX_CDC_DMA_RX_1",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16082,7 +16101,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "TX CDC DMA1 Capture",
-			.aif_name = "TX_CDC_DMA_TX_1",
 			.rates = SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 |
@@ -16108,7 +16126,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA2 Playback",
-			.aif_name = "RX_CDC_DMA_RX_2",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16134,7 +16151,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "TX CDC DMA2 Capture",
-			.aif_name = "TX_CDC_DMA_TX_2",
 			.rates = SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 |
@@ -16159,7 +16175,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	},	{
 		.playback = {
 			.stream_name = "RX CDC DMA3 Playback",
-			.aif_name = "RX_CDC_DMA_RX_3",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16185,7 +16200,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "TX CDC DMA3 Capture",
-			.aif_name = "TX_CDC_DMA_TX_3",
 			.rates = SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 |
@@ -16211,7 +16225,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA4 Playback",
-			.aif_name = "RX_CDC_DMA_RX_4",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16237,7 +16250,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "TX CDC DMA4 Capture",
-			.aif_name = "TX_CDC_DMA_TX_4",
 			.rates = SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 |
@@ -16263,7 +16275,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA5 Playback",
-			.aif_name = "RX_CDC_DMA_RX_5",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16289,7 +16300,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.capture = {
 			.stream_name = "TX CDC DMA5 Capture",
-			.aif_name = "TX_CDC_DMA_TX_5",
 			.rates = SNDRV_PCM_RATE_8000 |
 				SNDRV_PCM_RATE_16000 |
 				SNDRV_PCM_RATE_32000 |
@@ -16315,7 +16325,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA6 Playback",
-			.aif_name = "RX_CDC_DMA_RX_6",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
@@ -16341,7 +16350,6 @@ static struct snd_soc_dai_driver msm_dai_q6_cdc_dma_dai[] = {
 	{
 		.playback = {
 			.stream_name = "RX CDC DMA7 Playback",
-			.aif_name = "RX_CDC_DMA_RX_7",
 			.rates = SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_11025 |
 				SNDRV_PCM_RATE_16000 | SNDRV_PCM_RATE_22050 |
 				SNDRV_PCM_RATE_32000 | SNDRV_PCM_RATE_44100 |
