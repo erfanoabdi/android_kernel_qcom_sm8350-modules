@@ -146,9 +146,9 @@ static void convert_to_dsi_mode(const struct drm_display_mode *drm_mode,
 	dsi_mode->timing.v_sync_polarity =
 			!!(drm_mode->flags & DRM_MODE_FLAG_PVSYNC);
 
-	if (drm_mode->flags & DRM_MODE_FLAG_VID_MODE_PANEL)
+	if (msm_mode_panel_vid(drm_mode))
 		dsi_mode->panel_mode = DSI_OP_VIDEO_MODE;
-	if (drm_mode->flags & DRM_MODE_FLAG_CMD_MODE_PANEL)
+	if (msm_mode_panel_cmd(drm_mode))
 		dsi_mode->panel_mode = DSI_OP_CMD_MODE;
 }
 
@@ -201,9 +201,9 @@ void dsi_convert_to_drm_mode(const struct dsi_display_mode *dsi_mode,
 		drm_mode->flags |= DRM_MODE_FLAG_PVSYNC;
 
 	if (dsi_mode->panel_mode == DSI_OP_VIDEO_MODE)
-		drm_mode->flags |= DRM_MODE_FLAG_VID_MODE_PANEL;
+		drm_mode->hskew |= MSM_MODE_PANEL_VID;
 	if (dsi_mode->panel_mode == DSI_OP_CMD_MODE)
-		drm_mode->flags |= DRM_MODE_FLAG_CMD_MODE_PANEL;
+		drm_mode->hskew |= MSM_MODE_PANEL_CMD;
 
 	/* set mode name */
 	snprintf(drm_mode->name, DRM_DISPLAY_MODE_LEN, "%dx%dx%dx%d%s",

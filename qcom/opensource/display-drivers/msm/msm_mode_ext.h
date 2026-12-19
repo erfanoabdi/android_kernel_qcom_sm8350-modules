@@ -10,6 +10,7 @@
  * @hskew (u16; always 0 on DSI panels here):
  *   bits 7:0  vrefresh in Hz (0 = derive with drm_mode_vrefresh())
  *   bits 13:8 MSM_MODE_FLAG_* private flags (adjusted modes only)
+ *   bit  14   panel operates in video mode, bit 15 in command mode
  */
 #ifndef _MSM_MODE_EXT_H_
 #define _MSM_MODE_EXT_H_
@@ -22,8 +23,6 @@
 #ifndef DRM_MODE_FLAG_SEAMLESS
 #define DRM_MODE_FLAG_SUPPORTS_RGB	(1<<27)
 #define DRM_MODE_FLAG_SUPPORTS_YUV	(1<<28)
-#define DRM_MODE_FLAG_VID_MODE_PANEL	(1<<29)
-#define DRM_MODE_FLAG_CMD_MODE_PANEL	(1<<30)
 #define DRM_MODE_FLAG_SEAMLESS		(1U<<31)
 #endif
 
@@ -58,8 +57,22 @@ static inline int msm_mode_private_flags(const struct drm_display_mode *m)
 
 static inline void msm_mode_set_private_flags(struct drm_display_mode *m, int f)
 {
-	m->hskew = (m->hskew & MSM_MODE_VREFRESH_MASK) |
+	m->hskew = (m->hskew & ~(MSM_MODE_PFLAGS_MASK << MSM_MODE_PFLAGS_SHIFT)) |
 		   ((f & MSM_MODE_PFLAGS_MASK) << MSM_MODE_PFLAGS_SHIFT);
+}
+
+#define MSM_MODE_PANEL_VID		(1 << 14)
+#define MSM_MODE_PANEL_CMD		(1 << 15)
+
+/* The panel mode must not use the uapi flag bits: GKI rejects unknown bits in a mode */
+static inline bool msm_mode_panel_vid(const struct drm_display_mode *m)
+{
+	return m->hskew & MSM_MODE_PANEL_VID;
+}
+
+static inline bool msm_mode_panel_cmd(const struct drm_display_mode *m)
+{
+	return m->hskew & MSM_MODE_PANEL_CMD;
 }
 
 static inline void msm_mode_add_private_flags(struct drm_display_mode *m, int f)

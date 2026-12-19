@@ -2265,9 +2265,9 @@ static bool sde_encoder_detect_panel_mode_switch(
 {
 	/* don't rely on POMS flag as it may not be set for power-on modeset */
 	if ((intf_mode == INTF_MODE_CMD &&
-	     adj_mode->flags & DRM_MODE_FLAG_VID_MODE_PANEL) ||
+	     msm_mode_panel_vid(adj_mode)) ||
 	    (intf_mode == INTF_MODE_VIDEO &&
-	     adj_mode->flags & DRM_MODE_FLAG_CMD_MODE_PANEL))
+	     msm_mode_panel_cmd(adj_mode)))
 		return true;
 
 	return false;
