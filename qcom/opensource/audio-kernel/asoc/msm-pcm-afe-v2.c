@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /* Copyright (c) 2012-2021, The Linux Foundation. All rights reserved.
- * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
 
@@ -127,8 +126,7 @@ static enum hrtimer_restart afe_hrtimer_rec_callback(struct hrtimer *hrt)
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	u32 mem_map_handle = 0;
-	struct snd_soc_dai *cpu_dai = asoc_rtd_to_cpu(rtd, 0);
-	int port_id = cpu_dai->id;
+	int port_id = asoc_rtd_to_cpu(rtd, 0)->id;
 	int ret;
 
 	mem_map_handle = afe_req_mmap_handle(prtd->audio_client);
@@ -266,15 +264,13 @@ static void pcm_afe_process_rx_pkt(uint32_t opcode,
 	uint64_t bytes_one_sec;
 	uint32_t mem_map_handle = 0;
 	int port_id = 0;
-	struct snd_soc_dai *cpu_dai = NULL;
 
 	if (prtd == NULL)
 		return;
 	substream =  prtd->substream;
 	runtime = substream->runtime;
 	rtd = substream->private_data;
-	cpu_dai = asoc_rtd_to_cpu(rtd, 0);
-	port_id = cpu_dai->id;
+	port_id = asoc_rtd_to_cpu(rtd, 0)->id;
 	pr_debug("%s\n", __func__);
 	spin_lock_irqsave(&prtd->dsp_lock, dsp_flags);
 	switch (opcode) {
@@ -555,8 +551,7 @@ static int msm_afe_capture_copy(struct snd_pcm_substream *substream,
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	struct pcm_afe_info *prtd = runtime->private_data;
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
-	struct snd_soc_dai *cpu_dai = asoc_rtd_to_cpu(rtd, 0);
-	int port_id = cpu_dai->id;
+	int port_id = asoc_rtd_to_cpu(rtd, 0)->id;
 	char *hwbuf = runtime->dma_area + hwoff;
 	u32 mem_map_handle = 0;
 
@@ -612,8 +607,7 @@ fail:
 	return ret;
 }
 
-static int msm_afe_copy(struct snd_soc_component *component,
-			struct snd_pcm_substream *substream, int channel,
+static int msm_afe_copy(struct snd_soc_component *component, struct snd_pcm_substream *substream, int channel,
 			unsigned long hwoff, void __user *buf,
 			unsigned long fbytes)
 {
@@ -735,8 +729,7 @@ static int msm_afe_mmap(struct snd_soc_component *component, struct snd_pcm_subs
 
 	return msm_audio_ion_mmap((struct audio_buffer *)ab, vma);
 }
-static int msm_afe_trigger(struct snd_soc_component *component,
-				struct snd_pcm_substream *substream, int cmd)
+static int msm_afe_trigger(struct snd_soc_component *component, struct snd_pcm_substream *substream, int cmd)
 {
 	int ret = 0;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -764,8 +757,7 @@ static int msm_afe_trigger(struct snd_soc_component *component,
 	}
 	return ret;
 }
-static int msm_afe_hw_params(struct snd_soc_component *component,
-				struct snd_pcm_substream *substream,
+static int msm_afe_hw_params(struct snd_soc_component *component, struct snd_pcm_substream *substream,
 				struct snd_pcm_hw_params *params)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -835,8 +827,7 @@ static int msm_afe_hw_params(struct snd_soc_component *component,
 
 	return rc;
 }
-static snd_pcm_uframes_t msm_afe_pointer(struct snd_soc_component *component,
-				struct snd_pcm_substream *substream)
+static snd_pcm_uframes_t msm_afe_pointer(struct snd_soc_component *component, struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
 	struct pcm_afe_info *prtd = runtime->private_data;
@@ -875,16 +866,16 @@ static int msm_afe_afe_probe(struct snd_soc_component *component)
 
 static struct snd_soc_component_driver msm_soc_component = {
 	.name		= DRV_NAME,
+	.open            = msm_afe_open,
+	.copy_user       = msm_afe_copy,
+	.hw_params       = msm_afe_hw_params,
+	.trigger         = msm_afe_trigger,
+	.close           = msm_afe_close,
+	.prepare         = msm_afe_prepare,
+	.mmap            = msm_afe_mmap,
+	.pointer         = msm_afe_pointer,
 	.pcm_construct	= msm_asoc_pcm_new,
 	.probe		= msm_afe_afe_probe,
-	.open           = msm_afe_open,
-	.copy_user      = msm_afe_copy,
-	.hw_params	= msm_afe_hw_params,
-	.trigger	= msm_afe_trigger,
-	.close          = msm_afe_close,
-	.prepare        = msm_afe_prepare,
-	.mmap		= msm_afe_mmap,
-	.pointer	= msm_afe_pointer,
 };
 
 static int msm_afe_probe(struct platform_device *pdev)

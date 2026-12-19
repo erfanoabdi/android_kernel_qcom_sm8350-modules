@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /* Copyright (c) 2012-2020, The Linux Foundation. All rights reserved.
- * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
 #include <linux/init.h>
@@ -275,8 +274,7 @@ static int msm_pcm_prepare(struct snd_soc_component *component, struct snd_pcm_s
 	return ret;
 }
 
-static int msm_pcm_hw_params(struct snd_soc_component *component,
-				struct snd_pcm_substream *substream,
+static int msm_pcm_hw_params(struct snd_soc_component *component, struct snd_pcm_substream *substream,
 				struct snd_pcm_hw_params *params)
 {
 
@@ -287,8 +285,7 @@ static int msm_pcm_hw_params(struct snd_soc_component *component,
 	return 0;
 }
 
-static int msm_pcm_trigger(struct snd_soc_component *component,
-				struct snd_pcm_substream *substream, int cmd)
+static int msm_pcm_trigger(struct snd_soc_component *component, struct snd_pcm_substream *substream, int cmd)
 {
 	int ret = 0;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -338,8 +335,7 @@ static int msm_pcm_trigger(struct snd_soc_component *component,
 	return ret;
 }
 
-static int msm_pcm_ioctl(struct snd_soc_component *component,
-			struct snd_pcm_substream *substream,
+static int msm_pcm_ioctl(struct snd_soc_component *component, struct snd_pcm_substream *substream,
 			 unsigned int cmd, void *arg)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -761,15 +757,15 @@ static int msm_pcm_voice_probe(struct snd_soc_component *component)
 }
 
 static struct snd_soc_component_driver msm_soc_component = {
-	.name			= DRV_NAME,
+	.name		= DRV_NAME,
+	.open            = msm_pcm_open,
+	.hw_params       = msm_pcm_hw_params,
+	.close           = msm_pcm_close,
+	.prepare         = msm_pcm_prepare,
+	.trigger         = msm_pcm_trigger,
+	.ioctl           = msm_pcm_ioctl,
 	.pcm_construct	= msm_asoc_pcm_new,
 	.probe		= msm_pcm_voice_probe,
-	.open			= msm_pcm_open,
-	.hw_params		= msm_pcm_hw_params,
-	.close		= msm_pcm_close,
-	.prepare		= msm_pcm_prepare,
-	.trigger		= msm_pcm_trigger,
-	.ioctl		= msm_pcm_ioctl,
 };
 
 static int msm_pcm_probe(struct platform_device *pdev)

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2018-2020, The Linux Foundation. All rights reserved.
- * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 #include <linux/init.h>
 #include <linux/delay.h>
@@ -1078,7 +1077,7 @@ static ssize_t csra66x0_sysfs_write2reg_addr_value(struct device *dev,
 		goto end;
 	}
 
-	snd_soc_component_write(component, param[0], param[1]);
+	snd_soccomponent_component_write(component, param[0], param[1]);
 	ret = count;
 
 end:
@@ -1478,7 +1477,7 @@ static int csra66x0_i2c_remove(struct i2c_client *client_i2c)
 	}
 
 	csra66x0_sysfs_remove(client_i2c, csra66x0);
-	snd_soc_unregister_component(&client_i2c->dev);
+	snd_soc_unregister_component(&i2c_client->dev);
 
 	return 0;
 }

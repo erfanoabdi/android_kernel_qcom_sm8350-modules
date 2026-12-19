@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
  * Copyright (c) 2012-2021, The Linux Foundation. All rights reserved.
- * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
 #include <linux/fs.h>
@@ -11,7 +10,7 @@
 #include <linux/uaccess.h>
 #include <linux/mutex.h>
 #include <linux/sched.h>
-#include <linux/msm_audio_calibration.h>
+#include <audio/linux/msm_audio_calibration.h>
 #include <linux/atomic.h>
 #include <linux/compat.h>
 #include <dsp/msm_audio_ion.h>
@@ -631,7 +630,9 @@ done:
 
 static void shift_voice_devices(u32 idx)
 {
-	for (; idx < rtac_voice_data.num_of_voice_combos - 1; idx++) {
+	/* bound by the array too: clang 14 FORTIFY otherwise sees a read past voice[] */
+	for (; idx < rtac_voice_data.num_of_voice_combos - 1 &&
+	     idx + 1 < RTAC_MAX_ACTIVE_VOICE_COMBOS; idx++) {
 		memcpy(&rtac_voice_data.voice[idx],
 			&rtac_voice_data.voice[idx + 1],
 			sizeof(rtac_voice_data.voice[idx]));

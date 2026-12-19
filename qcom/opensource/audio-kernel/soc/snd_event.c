@@ -504,7 +504,6 @@ EXPORT_SYMBOL(snd_event_notify);
 
 static int __init snd_event_init(void)
 {
-	//place_marker("M - Driver Sound Event Init");
 	return 0;
 }
 module_init(snd_event_init);

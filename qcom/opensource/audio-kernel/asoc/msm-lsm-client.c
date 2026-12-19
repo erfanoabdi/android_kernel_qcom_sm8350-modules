@@ -20,7 +20,7 @@
 #include <sound/timer.h>
 #include <sound/initval.h>
 #include <sound/control.h>
-#include <sound/lsm_params.h>
+#include <audio/sound/lsm_params.h>
 #include <sound/pcm_params.h>
 #include <dsp/msm_audio_ion.h>
 #include <dsp/q6lsm.h>
@@ -3184,7 +3184,7 @@ static int msm_lsm_prepare(struct snd_soc_component *component, struct snd_pcm_s
 	return ret;
 }
 
-static int msm_lsm_close(struct snd_soc_component *component, struct snd_pcm_substream *substream)
+static int msm_lsm_close(struct snd_soc_component *comp, struct snd_pcm_substream *substream)
 {
 	unsigned long flags;
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -3201,12 +3201,11 @@ static int msm_lsm_close(struct snd_soc_component *component, struct snd_pcm_sub
 		pr_err("%s: Invalid private_data", __func__);
 		return -EINVAL;
 	}
-	rtd = substream->private_data;
-	component = snd_soc_rtdcom_lookup(rtd, DRV_NAME);
 	if (!component || !component->dev) {
 		pr_err("%s: Invalid component\n", __func__);
 		return -EINVAL;
 	}
+	rtd = substream->private_data;
 	lsm_dev = (struct lsm_char_dev *) dev_get_drvdata(component->dev);
 	if (!lsm_dev) {
 		pr_err("%s: platform data is NULL\n", __func__);
@@ -3339,8 +3338,7 @@ static int msm_lsm_close(struct snd_soc_component *component, struct snd_pcm_sub
 	return 0;
 }
 
-static int msm_lsm_hw_params(struct snd_soc_component *component, 
-				struct snd_pcm_substream *substream,
+static int msm_lsm_hw_params(struct snd_soc_component *comp, struct snd_pcm_substream *substream,
 				struct snd_pcm_hw_params *params)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -3424,8 +3422,7 @@ static int msm_lsm_hw_params(struct snd_soc_component *component,
 	return 0;
 }
 
-static snd_pcm_uframes_t msm_lsm_pcm_pointer(
-	struct snd_soc_component *component,
+static snd_pcm_uframes_t msm_lsm_pcm_pointer(struct snd_soc_component *component,
 	struct snd_pcm_substream *substream)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -3451,8 +3448,7 @@ static snd_pcm_uframes_t msm_lsm_pcm_pointer(
 	return bytes_to_frames(runtime, prtd->dma_write);
 }
 
-static int msm_lsm_pcm_copy(struct snd_soc_component *component,
-	struct snd_pcm_substream *substream, int ch,
+static int msm_lsm_pcm_copy(struct snd_soc_component *component, struct snd_pcm_substream *substream, int ch,
 	unsigned long hwoff, void __user *buf, unsigned long fbytes)
 {
 	struct snd_pcm_runtime *runtime = substream->runtime;
@@ -3733,14 +3729,14 @@ static int msm_asoc_lsm_probe(struct snd_soc_component *component)
 }
 
 static struct snd_soc_component_driver msm_soc_component = {
-	.name			= DRV_NAME,
-	.open			= msm_lsm_open,
-	.close          	= msm_lsm_close,
-	.ioctl          	= msm_lsm_ioctl,
-	.prepare		= msm_lsm_prepare,
-	.hw_params      	= msm_lsm_hw_params,
-	.copy_user      	= msm_lsm_pcm_copy,
-	.pointer        	= msm_lsm_pcm_pointer,
+	.name		= DRV_NAME,
+	.open            = msm_lsm_open,
+	.close           = msm_lsm_close,
+	.ioctl           = msm_lsm_ioctl,
+	.prepare         = msm_lsm_prepare,
+	.hw_params       = msm_lsm_hw_params,
+	.copy_user       = msm_lsm_pcm_copy,
+	.pointer         = msm_lsm_pcm_pointer,
 	.pcm_construct	= msm_asoc_lsm_new,
 	.probe		= msm_asoc_lsm_probe,
 };

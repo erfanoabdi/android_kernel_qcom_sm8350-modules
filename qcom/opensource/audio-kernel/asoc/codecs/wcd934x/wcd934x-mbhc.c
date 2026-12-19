@@ -1021,6 +1021,7 @@ int tavil_mbhc_hs_detect(struct snd_soc_component *component,
 			__func__);
 		return -EINVAL;
 	}
+
 	return wcd_mbhc_start(&wcd934x_mbhc->wcd_mbhc, mbhc_cfg);
 }
 EXPORT_SYMBOL(tavil_mbhc_hs_detect);
