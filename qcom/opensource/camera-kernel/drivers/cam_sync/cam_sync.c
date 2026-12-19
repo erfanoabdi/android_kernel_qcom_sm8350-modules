@@ -16,7 +16,6 @@
 #include "cam_sync_util.h"
 #include "cam_debug_util.h"
 #include "cam_common_util.h"
-#include "cam_compat.h"
 #include "camera_main.h"
 #include "cam_req_mgr_workq.h"
 
