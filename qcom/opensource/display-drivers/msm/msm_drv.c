@@ -37,6 +37,7 @@
  * OF THIS SOFTWARE.
  */
 
+#include <linux/dma-mapping.h>
 #include <linux/of_address.h>
 #include <linux/kthread.h>
 #include <uapi/linux/sched/types.h>
