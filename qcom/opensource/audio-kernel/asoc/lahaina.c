@@ -9534,6 +9534,31 @@ deinit:
 	return ret;
 }
 
+/*
+ * A backend link may only advertise a direction its CPU DAI can do. The msm-5.4 ASoC core
+ * ignored a capture link whose DAI has no capture channels (a MI2S port without TX lines in
+ * the devicetree); the 5.10 core fails the whole card with -EINVAL.
+ */
+static void msm_asoc_prune_dpcm_caps(struct snd_soc_card *card)
+{
+	int i;
+
+	for (i = 0; i < card->num_links; i++) {
+		struct snd_soc_dai_link *link = &card->dai_link[i];
+		struct snd_soc_dai *dai;
+
+		if (!link->no_pcm || !link->num_cpus || !link->cpus)
+			continue;
+		dai = snd_soc_find_dai(&link->cpus[0]);
+		if (!dai)
+			continue;
+		if (link->dpcm_capture && !dai->driver->capture.channels_min)
+			link->dpcm_capture = 0;
+		if (link->dpcm_playback && !dai->driver->playback.channels_min)
+			link->dpcm_playback = 0;
+	}
+}
+
 static int msm_asoc_machine_probe(struct platform_device *pdev)
 {
 	struct snd_soc_card *card = NULL;
@@ -9602,6 +9627,7 @@ static int msm_asoc_machine_probe(struct platform_device *pdev)
 		pdata->wsa_max_devs = 0;
 	}
 
+	msm_asoc_prune_dpcm_caps(card);
 	ret = devm_snd_soc_register_card(&pdev->dev, card);
 	if (ret == -EPROBE_DEFER) {
 		if (codec_reg_done)
