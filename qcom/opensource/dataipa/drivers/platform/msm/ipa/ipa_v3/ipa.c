@@ -2076,7 +2076,9 @@ static long ipa3_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	size_t sz;
 	int pre_entry;
 	int hdl;
+#ifdef IPA_IOC_GET_HW_FEATURE_SUPPORT
 	u32 hw_feature_support = 0;
+#endif
 
 	IPADBG("cmd=%x nr=%d\n", cmd, _IOC_NR(cmd));
 
@@ -3291,6 +3293,7 @@ static long ipa3_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		retval = ipa3_app_clk_vote(
 			(enum ipa_app_clock_vote_type) arg);
 		break;
+#ifdef IPA_IOC_GET_HW_FEATURE_SUPPORT
 	case IPA_IOC_GET_HW_FEATURE_SUPPORT:
 		pyld_sz = sizeof(u32);
 		/*Add new HW feature support to sent to userspace*/
@@ -3309,6 +3312,7 @@ static long ipa3_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		}
 
 		break;
+#endif
 	default:
 		IPA_ACTIVE_CLIENTS_DEC_SIMPLE();
 		return -ENOTTY;
