@@ -838,6 +838,7 @@ static int msm_drm_component_init(struct device *dev)
 
 	INIT_LIST_HEAD(&priv->client_event_list);
 	INIT_LIST_HEAD(&priv->inactive_list);
+	mutex_init(&priv->mm_lock);
 	INIT_LIST_HEAD(&priv->vm_client_list);
 
 	mutex_init(&priv->vm_client_lock);
@@ -2302,4 +2303,5 @@ module_exit(msm_drm_unregister);
 
 MODULE_AUTHOR("Rob Clark <robdclark@gmail.com");
 MODULE_DESCRIPTION("MSM DRM Driver");
+MODULE_SOFTDEP("pre: dispcc_lahaina");
 MODULE_LICENSE("GPL");

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
+ * Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
  * Copyright (c) 2017-2020, The Linux Foundation. All rights reserved.
  */
 
@@ -7,6 +8,19 @@
 #define _DP_DISPLAY_H_
 
 #include <linux/list.h>
+/* drmP.h is gone on 5.10, include what it used to pull in */
+#include <drm/drm_device.h>
+#include <drm/drm_drv.h>
+#include <drm/drm_file.h>
+#include <drm/drm_crtc.h>
+#include <drm/drm_bridge.h>
+#include <drm/drm_edid.h>
+#include <drm/drm_framebuffer.h>
+#include <drm/drm_ioctl.h>
+#include <drm/drm_irq.h>
+#include <drm/drm_print.h>
+#include <drm/drm_vblank.h>
+#include <drm/drm_gem.h>
 #include <drm/sde_drm.h>
 
 #include "dp_panel.h"
@@ -162,6 +176,7 @@ struct dp_display {
 			u32 strm_id, const char **display_type);
 	int (*edp_detect)(struct dp_display *dp_display);
 };
+
 #if IS_ENABLED(CONFIG_DRM_MSM_DP)
 int dp_display_get_num_of_displays(void);
 int dp_display_get_num_of_boot_displays(void);

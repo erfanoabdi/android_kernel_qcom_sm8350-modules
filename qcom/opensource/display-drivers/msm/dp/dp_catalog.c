@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
+ * Copyright (c) 2023-2024 Qualcomm Innovation Center, Inc. All rights reserved.
  * Copyright (c) 2017-2020, The Linux Foundation. All rights reserved.
  */
 
@@ -2315,9 +2316,8 @@ static void dp_catalog_hpd_config_hpd(struct dp_catalog_hpd *hpd, bool en)
 		u32 reftimer = dp_read(DP_DP_HPD_REFTIMER);
 
 		/*
-		 * Arm only the UNPLUG and HPD_IRQ interrupts for DP and
-		 * pluggable EDP whereas for buitin EDP arm only the
-		 * HPD_IRQ interrupt
+		 * Arm only the UNPLUG and HPD_IRQ interrupts for DP and pluggable EDP
+		 * whereas for buitin EDP arm only the HPD_IRQ interrupt
 		 */
 		dp_write(DP_DP_HPD_INT_ACK, 0xF);
 		if ((hpd->is_edp) && (!parser->ext_hpd_en))

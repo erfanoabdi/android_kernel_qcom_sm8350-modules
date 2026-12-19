@@ -8,8 +8,20 @@
 #define _DP_DRM_H_
 
 #include <linux/types.h>
+/* drmP.h is gone on 5.10, include what it used to pull in */
+#include <drm/drm_device.h>
+#include <drm/drm_drv.h>
+#include <drm/drm_file.h>
 #include <drm/drm_crtc.h>
 #include <drm/drm_bridge.h>
+#include <drm/drm_edid.h>
+#include <drm/drm_framebuffer.h>
+#include <drm/drm_ioctl.h>
+#include <drm/drm_irq.h>
+#include <drm/drm_print.h>
+#include <drm/drm_vblank.h>
+#include <drm/drm_gem.h>
+#include <drm/drm_crtc.h>
 
 #include "msm_drv.h"
 #include "dp_display.h"
@@ -197,6 +209,12 @@ static inline int dp_connector_config_hdr(struct drm_connector *connector,
 
 static inline int dp_connector_atomic_check(struct drm_connector *connector,
 		void *display, struct drm_atomic_state *state)
+{
+	return 0;
+}
+
+static inline int dp_connector_set_backlight(struct drm_connector *connector,
+		void *display, u32 bl_lvl)
 {
 	return 0;
 }

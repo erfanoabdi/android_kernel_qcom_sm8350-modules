@@ -6,6 +6,19 @@
 
 #include <linux/clk.h>
 #include <linux/pm_runtime.h>
+/* drmP.h is gone on 5.10, include what it used to pull in */
+#include <drm/drm_device.h>
+#include <drm/drm_drv.h>
+#include <drm/drm_file.h>
+#include <drm/drm_crtc.h>
+#include <drm/drm_bridge.h>
+#include <drm/drm_edid.h>
+#include <drm/drm_framebuffer.h>
+#include <drm/drm_ioctl.h>
+#include <drm/drm_irq.h>
+#include <drm/drm_print.h>
+#include <drm/drm_vblank.h>
+#include <drm/drm_gem.h>
 #include "dp_power.h"
 #include "dp_catalog.h"
 #include "dp_debug.h"
@@ -746,12 +759,12 @@ static int dp_power_edp_panel_set_gpio(struct dp_power *dp_power,
 
 	if ((pin_state >= DP_GPIO_EDP_MIN) && (pin_state < DP_GPIO_EDP_MAX)) {
 		if (gpio_is_valid(config[pin_state].gpio)) {
-			rc = gpio_direction_output(config[pin_state].gpio,
-				enable);
+			rc = gpio_direction_output(config[pin_state].gpio, enable);
 			if (rc)
 				DP_ERR("unable to set gpio rc=%d\n", rc);
-		} else
+		} else {
 			DP_ERR("gpio invalid for %d pin\n", pin_state);
+		}
 	} else {
 		pr_err(" Invalid GPIO call\n");
 		return -EINVAL;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2012-2021, The Linux Foundation. All rights reserved.
+ * Copyright (c) 2023 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) 2012-2020, The Linux Foundation. All rights reserved.
  */
 
 #include <linux/types.h>
@@ -11,6 +12,7 @@
 #include "dp_ctrl.h"
 #include "dp_debug.h"
 #include "sde_dbg.h"
+#include "dp_pll.h"
 
 #define DP_MST_DEBUG(fmt, ...) DP_DEBUG(fmt, ##__VA_ARGS__)
 
@@ -690,7 +692,7 @@ static int dp_ctrl_enable_link_clock(struct dp_ctrl_private *ctrl)
 
 static void dp_ctrl_disable_link_clock(struct dp_ctrl_private *ctrl)
 {
-	int rc = 0;
+	int rc;
 
 	ctrl->power->clk_enable(ctrl->power, DP_LINK_PM, false);
 	if (ctrl->pll->pll_unprepare) {
@@ -698,6 +700,7 @@ static void dp_ctrl_disable_link_clock(struct dp_ctrl_private *ctrl)
 		if (rc < 0)
 			DP_ERR("pll unprepare failed\n");
 	}
+
 }
 
 static void dp_ctrl_select_training_pattern(struct dp_ctrl_private *ctrl,
@@ -1017,28 +1020,28 @@ static void dp_ctrl_send_phy_test_pattern(struct dp_ctrl_private *ctrl)
 	switch (pattern_sent) {
 	case MR_LINK_TRAINING1:
 		if (pattern_requested ==
-				DP_TEST_PHY_PATTERN_D10_2_NO_SCRAMBLING)
+				DP_PHY_TEST_PATTERN_D10_2)
 			success = true;
 		break;
 	case MR_LINK_SYMBOL_ERM:
 		if ((pattern_requested ==
-				DP_TEST_PHY_PATTERN_SYMBOL_ERR_MEASUREMENT_CNT)
+				DP_PHY_TEST_PATTERN_ERROR_COUNT)
 			|| (pattern_requested ==
-				DP_TEST_PHY_PATTERN_CP2520_PATTERN_1))
+				DP_PHY_TEST_PATTERN_CP2520))
 			success = true;
 		break;
 	case MR_LINK_PRBS7:
-		if (pattern_requested == DP_TEST_PHY_PATTERN_PRBS7)
+		if (pattern_requested == DP_PHY_TEST_PATTERN_PRBS7)
 			success = true;
 		break;
 	case MR_LINK_CUSTOM80:
 		if (pattern_requested ==
-				DP_TEST_PHY_PATTERN_80_BIT_CUSTOM_PATTERN)
+				DP_PHY_TEST_PATTERN_80BIT_CUSTOM)
 			success = true;
 		break;
 	case MR_LINK_TRAINING4:
 		if (pattern_requested ==
-				DP_TEST_PHY_PATTERN_CP2520_PATTERN_3)
+				DP_PHY_TEST_PATTERN_CP2520_3)
 			success = true;
 		break;
 	default:

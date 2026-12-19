@@ -15,6 +15,14 @@
 #define DP_PHY_TEST_PATTERN_CP2520_2	0x6
 #define DP_PHY_TEST_PATTERN_CP2520_3	0x7
 
+/* struct drm_dp_link and its helpers were removed from drm_dp_helper in 5.7 */
+struct drm_dp_link {
+	unsigned char revision;
+	unsigned int rate;
+	unsigned int num_lanes;
+	unsigned long capabilities;
+};
+
 enum dp_link_voltage_level {
 	DP_LINK_VOLTAGE_LEVEL_0,
 	DP_LINK_VOLTAGE_LEVEL_1,
