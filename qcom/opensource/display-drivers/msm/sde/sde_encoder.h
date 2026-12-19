@@ -534,6 +534,14 @@ bool sde_encoder_is_cwb_disabling(struct drm_encoder *drm_enc,
 u32 sde_encoder_get_display_type(struct drm_encoder *enc);
 
 /**
+ * sde_encoder_is_primary_display - checks if underlying display is primary
+ *     display or not.
+ * @drm_enc:    Pointer to drm encoder structure
+ * @Return:     true if it is primary display. false if secondary display
+ */
+bool sde_encoder_is_primary_display(struct drm_encoder *enc);
+
+/**
  * sde_encoder_is_dsi_display - checks if underlying display is DSI
  *     display or not.
  * @drm_enc:    Pointer to drm encoder structure
