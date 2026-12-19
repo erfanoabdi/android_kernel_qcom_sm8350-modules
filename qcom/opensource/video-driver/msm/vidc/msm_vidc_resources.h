@@ -9,7 +9,11 @@
 #include <linux/platform_device.h>
 #include "msm_vidc.h"
 #include <linux/soc/qcom/llcc-qcom.h>
+#if __has_include(<soc/qcom/cx_ipeak.h>)
 #include <soc/qcom/cx_ipeak.h>
+#else
+#include "cx_ipeak_compat.h"
+#endif
 
 #define MAX_BUFFER_TYPES 32
 
