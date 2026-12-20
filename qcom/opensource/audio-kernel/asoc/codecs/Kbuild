@@ -214,9 +214,7 @@ ifdef CONFIG_SND_SOC_WCD_MBHC_LEGACY
 endif
 
 ifdef CONFIG_SND_SOC_MSM_HDMI_CODEC_RX
-ifdef CONFIG_AUDIO_QGKI
 	HDMICODEC_OBJS += msm_hdmi_codec_rx.o
-endif
 endif
 
 ifdef CONFIG_SND_SOC_WCD_IRQ
