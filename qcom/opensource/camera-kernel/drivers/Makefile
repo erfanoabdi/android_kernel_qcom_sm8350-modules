@@ -11,6 +11,8 @@ endif
 
 ccflags-y += -I$(srctree)/techpack/camera/include/uapi/camera
 ccflags-y += -I$(srctree)/techpack/camera
+# cam_ife_match_vc_dt_pair() forces one VC/DT pair on every Titan version; keep that tested behaviour
+ccflags-y += -Wno-tautological-overlap-compare
 ccflags-y += -I$(srctree)
 
 camera-y := \
