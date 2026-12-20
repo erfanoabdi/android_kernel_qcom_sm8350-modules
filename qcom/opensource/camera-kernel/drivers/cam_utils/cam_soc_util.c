@@ -1449,7 +1449,10 @@ int cam_soc_util_regulator_disable(struct regulator *rgltr,
 
 	if (regulator_count_voltages(rgltr) > 0) {
 		regulator_set_load(rgltr, 0);
-		regulator_set_voltage(rgltr, 0, rgltr_max_volt);
+		/* INT_MAX: a stale [0, max] vote caps rails shared by vana 2.9V and custom2 2.8V.
+		 * max==0 (cam_clk GDSC switch) must stay [0,0] or the next set_voltage(0,0) is no longer a noop and fails -EINVAL.
+		 */
+		regulator_set_voltage(rgltr, 0, rgltr_max_volt ? INT_MAX : 0);
 	}
 
 	return rc;
@@ -1671,10 +1674,13 @@ int cam_soc_util_request_platform_resource(
 	for (i = 0; i < soc_info->num_clk; i++) {
 		soc_info->clk[i] = clk_get(soc_info->dev,
 			soc_info->clk_name[i]);
-		if (!soc_info->clk[i]) {
-			CAM_ERR(CAM_UTIL, "get failed for %s",
-				soc_info->clk_name[i]);
-			rc = -ENOENT;
+		if (IS_ERR_OR_NULL(soc_info->clk[i])) {
+			/* clk_get() returns an ERR_PTR, e.g. -EPROBE_DEFER before camcc */
+			rc = soc_info->clk[i] ? PTR_ERR(soc_info->clk[i]) : -ENOENT;
+			soc_info->clk[i] = NULL;
+			if (rc != -EPROBE_DEFER)
+				CAM_ERR(CAM_UTIL, "get failed for %s rc %d",
+					soc_info->clk_name[i], rc);
 			goto put_clk;
 		}
 	}
@@ -1715,7 +1721,7 @@ put_regulator:
 		i = soc_info->num_rgltr;
 	for (i = i - 1; i >= 0; i--) {
 		if (soc_info->rgltr[i]) {
-			regulator_disable(soc_info->rgltr[i]);
+			/* only got here, enabled in enable_platform_resource */
 			regulator_put(soc_info->rgltr[i]);
 			soc_info->rgltr[i] = NULL;
 		}
@@ -2602,5 +2608,36 @@ int cam_soc_util_print_clk_freq(struct cam_hw_soc_info *soc_info)
 			clk_rate);
 	}
 
+	return 0;
+}
+
+/*
+ * Returns -EPROBE_DEFER while any regulator named by a "*-supply" property of
+ * the device's node is not registered yet. Sensor-side components call this
+ * before component_add(): a master bind that fails on a missing supply
+ * unwinds every camera component, and those unbind paths are fragile.
+ */
+int cam_soc_util_supplies_ready(struct device *dev)
+{
+	struct property *prop;
+	struct regulator *reg;
+	char name[64];
+	size_t len;
+
+	for_each_property_of_node(dev->of_node, prop) {
+		len = strlen(prop->name);
+		if (len <= 7 || strcmp(prop->name + len - 7, "-supply") ||
+		    len - 7 >= sizeof(name))
+			continue;
+		memcpy(name, prop->name, len - 7);
+		name[len - 7] = '\0';
+		reg = regulator_get_optional(dev, name);
+		if (IS_ERR(reg)) {
+			if (PTR_ERR(reg) == -EPROBE_DEFER)
+				return -EPROBE_DEFER;
+			continue;
+		}
+		regulator_put(reg);
+	}
 	return 0;
 }
