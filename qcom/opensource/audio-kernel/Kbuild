@@ -1,1 +1,16 @@
-obj-y := dsp/ ipc/ soc/ asoc/ asoc/codecs/ asoc/codecs/lpass-cdc/ asoc/codecs/wsa883x/ asoc/codecs/wcd938x/
+# What the inline techpack Makefile did for every sub-directory: the lahaina
+# config (exported CONFIG_* of the audio modules) and the include dirs.
+ifeq ($(CONFIG_ARCH_LAHAINA), y)
+include $(AUDIO_ROOT)/config/lahainaauto.conf
+LINUXINCLUDE    += \
+                -include $(AUDIO_ROOT)/config/lahainaautoconf.h
+endif
+
+# Needed to be compatible with the O= option
+LINUXINCLUDE    += \
+                -I$(AUDIO_ROOT)/include/uapi \
+                -I$(AUDIO_ROOT)/include/uapi/audio \
+                -I$(AUDIO_ROOT)/include/asoc \
+                -I$(AUDIO_ROOT)/include
+
+obj-y := dsp/ ipc/ soc/ asoc/
