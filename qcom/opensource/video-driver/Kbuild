@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+# auto-detect subdirs
+ifneq ($(CONFIG_ARCH_QTI_VM), y)
+ifeq ($(CONFIG_ARCH_LAHAINA), y)
+include $(VIDEO_ROOT)/config/konavid.conf
+LINUXINCLUDE    += -include $(VIDEO_ROOT)/config/konavidconf.h
+LINUXINCLUDE    += -include $(VIDEO_ROOT)/config/lahainavid_v4l2_compat.h
+endif
+
+# auto-detect subdirs
+ifeq ($(CONFIG_ARCH_HOLI), y)
+include $(VIDEO_ROOT)/config/holivid.conf
+endif
+
+ifeq ($(CONFIG_ARCH_HOLI), y)
+LINUXINCLUDE    += -include $(VIDEO_ROOT)/config/holividconf.h
+endif
+
+# auto-detect subdirs
+ifeq ($(CONFIG_ARCH_LITO), y)
+include $(VIDEO_ROOT)/config/litovid.conf
+endif
+
+ifeq ($(CONFIG_ARCH_LITO), y)
+LINUXINCLUDE    += -include $(VIDEO_ROOT)/config/litovidconf.h
+endif
+endif
+
+# auto-detect subdirs
+ifeq ($(CONFIG_ARCH_SCUBA), y)
+include $(VIDEO_ROOT)/config/scubavid.conf
+endif
+
+ifeq ($(CONFIG_ARCH_SCUBA), y)
+LINUXINCLUDE    += -include $(VIDEO_ROOT)/config/scubavidconf.h
+endif
+
+LINUXINCLUDE    += -I$(VIDEO_ROOT)/include \
+                   -I$(VIDEO_ROOT)/include/uapi
+
+USERINCLUDE     += -I$(VIDEO_ROOT)/include/uapi
+
+obj-y +=msm/
+
+# msm_vidc_events.h is found through TRACE_INCLUDE_PATH=. and this -I
+LINUXINCLUDE    += -I$(VIDEO_ROOT)/msm/vidc
