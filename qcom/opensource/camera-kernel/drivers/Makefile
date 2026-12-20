@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
-cameratree := $(srctree)/techpack/camera/drivers
+cameratree := $(CAMERA_KERNEL_ROOT)/drivers
 
 cam_include_dirs := $(shell dirname `find $(cameratree) -name '*.h'` | uniq)
 ccflags-y += $(addprefix -I,$(cam_include_dirs))
@@ -9,8 +9,8 @@ ifneq (,$(filter $(CONFIG_MSM_GLOBAL_SYNX), y m))
 ccflags-y += -I$(srctree)/drivers/media/platform/msm/synx
 endif
 
-ccflags-y += -I$(srctree)/techpack/camera/include/uapi/camera
-ccflags-y += -I$(srctree)/techpack/camera
+ccflags-y += -I$(CAMERA_KERNEL_ROOT)/include/uapi/camera
+ccflags-y += -I$(CAMERA_KERNEL_ROOT)
 # cam_ife_match_vc_dt_pair() forces one VC/DT pair on every Titan version; keep that tested behaviour
 ccflags-y += -Wno-tautological-overlap-compare
 ccflags-y += -I$(srctree)
