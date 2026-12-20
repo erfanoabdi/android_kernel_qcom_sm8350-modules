@@ -1117,5 +1117,15 @@ static struct rpmsg_driver diag_rpmsg_drv = {
 	.callback	= diag_rpmsg_notify_cb,
 	.remove		= diag_rpmsg_remove,
 };
-module_rpmsg_driver(diag_rpmsg_drv);
+
+/* Not module_rpmsg_driver(): diagchar is one module, registered from diagchar_init() */
+int diag_rpmsg_drv_register(void)
+{
+	return register_rpmsg_driver(&diag_rpmsg_drv);
+}
+
+void diag_rpmsg_drv_unregister(void)
+{
+	unregister_rpmsg_driver(&diag_rpmsg_drv);
+}
 

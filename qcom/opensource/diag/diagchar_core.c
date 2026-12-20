@@ -26,6 +26,7 @@
 #include "diagchar.h"
 #include "diagfwd.h"
 #include "diagfwd_cntl.h"
+#include "diagfwd_rpmsg.h"
 #include "diag_dci.h"
 #include "diag_debugfs.h"
 #include "diag_masks.h"
@@ -37,7 +38,6 @@
 #include "diagfwd_peripheral.h"
 #include "diagfwd_mhi.h"
 
-#include <linux/coresight-stm.h>
 #include <linux/kernel.h>
 #include <linux/kmemleak.h>
 #ifdef CONFIG_COMPAT
@@ -647,15 +647,16 @@ void diag_record_stats(int type, int flag)
 
 void diag_get_timestamp(char *time_str)
 {
-	struct timeval t;
+	struct timespec64 t;
 	struct tm broken_tm;
 
-	do_gettimeofday(&t);
+	ktime_get_real_ts64(&t);
 	if (!time_str)
 		return;
-	time_to_tm(t.tv_sec, 0, &broken_tm);
+	time64_to_tm(t.tv_sec, 0, &broken_tm);
 	scnprintf(time_str, DIAG_TS_SIZE, "%d:%d:%d:%ld", broken_tm.tm_hour,
-				broken_tm.tm_min, broken_tm.tm_sec, t.tv_usec);
+				broken_tm.tm_min, broken_tm.tm_sec,
+				t.tv_nsec / NSEC_PER_USEC);
 }
 
 int diag_get_remote(int remote_info)
@@ -3603,7 +3604,6 @@ static int diag_user_process_apps_data(const char __user *buf, int len,
 				       int pkt_type)
 {
 	int ret = 0;
-	int stm_size = 0;
 	const int mempool = POOL_TYPE_COPY;
 	unsigned char *user_space_data = NULL;
 	uint8_t hdlc_disabled;
@@ -3641,20 +3641,6 @@ static int diag_user_process_apps_data(const char __user *buf, int len,
 		user_space_data = NULL;
 		diag_record_stats(pkt_type, PKT_DROP);
 		return -EBADMSG;
-	}
-
-	if (driver->stm_state[APPS_DATA] &&
-	    (pkt_type >= DATA_TYPE_EVENT) && (pkt_type <= DATA_TYPE_LOG)) {
-		stm_size = stm_log_inv_ts(OST_ENTITY_DIAG, 0, user_space_data,
-					  len);
-		if (stm_size == 0) {
-			pr_debug("diag: In %s, stm_log_inv_ts returned size of 0\n",
-				 __func__);
-		}
-		diagmem_free(driver, user_space_data, mempool);
-		user_space_data = NULL;
-
-		return 0;
 	}
 
 	mutex_lock(&apps_data_mutex);
@@ -4596,6 +4582,9 @@ static int __init diagchar_init(void)
 	#ifdef CONFIG_DIAGFWD_BRIDGE_CODE
 	diag_register_with_mhi();
 	#endif
+	ret = diag_rpmsg_drv_register();
+	if (ret)
+		goto fail;
 	return 0;
 
 fail:
@@ -4617,6 +4606,7 @@ fail:
 static void diagchar_exit(void)
 {
 	pr_info("diagchar exiting...\n");
+	diag_rpmsg_drv_unregister();
 	diag_mempool_exit();
 	diag_mux_exit();
 	diagfwd_peripheral_exit();

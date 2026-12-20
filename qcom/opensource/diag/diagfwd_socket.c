@@ -460,7 +460,8 @@ static void socket_open_client(struct diag_socket_info *info)
 	if (!info || info->port_type != PORT_TYPE_CLIENT)
 		return;
 
-	ret = sock_create(AF_QIPCRTR, SOCK_DGRAM, PF_QIPCRTR, &info->hdl);
+	ret = sock_create_kern(&init_net, AF_QIPCRTR, SOCK_DGRAM, PF_QIPCRTR,
+			       &info->hdl);
 	if (ret < 0 || !info->hdl) {
 		pr_err("diag: In %s, socket not initialized for %s\n", __func__,
 		       info->name);
@@ -492,7 +493,8 @@ static void socket_open_server(struct diag_socket_info *info)
 	if (!info || info->port_type != PORT_TYPE_SERVER)
 		return;
 
-	ret = sock_create(AF_QIPCRTR, SOCK_DGRAM, PF_QIPCRTR, &info->hdl);
+	ret = sock_create_kern(&init_net, AF_QIPCRTR, SOCK_DGRAM, PF_QIPCRTR,
+			       &info->hdl);
 	if (ret < 0 || !info->hdl) {
 		pr_err("diag: In %s, socket not initialized for %s\n", __func__,
 		       info->name);
@@ -506,8 +508,10 @@ static void socket_open_server(struct diag_socket_info *info)
 		return;
 	}
 
-	kernel_setsockopt(info->hdl, SOL_SOCKET, SO_RCVBUF,
-			  (char *)&size, sizeof(size));
+	lock_sock(info->hdl->sk);
+	info->hdl->sk->sk_userlocks |= SOCK_RCVBUF_LOCK;
+	info->hdl->sk->sk_rcvbuf = max_t(int, size * 2, SOCK_MIN_RCVBUF);
+	release_sock(info->hdl->sk);
 
 	write_lock_bh(&info->hdl->sk->sk_callback_lock);
 	info->hdl->sk->sk_user_data = (void *)(info);

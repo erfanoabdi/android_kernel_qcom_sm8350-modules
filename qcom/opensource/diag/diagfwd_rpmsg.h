@@ -42,6 +42,8 @@ extern struct diag_rpmsg_info rpmsg_dci[NUM_PERIPHERALS];
 int diag_rpmsg_init_peripheral(uint8_t peripheral);
 void diag_rpmsg_exit(void);
 int diag_rpmsg_init(void);
+int diag_rpmsg_drv_register(void);
+void diag_rpmsg_drv_unregister(void);
 void diag_rpmsg_early_exit(void);
 void diag_rpmsg_invalidate(void *ctxt, struct diagfwd_info *fwd_ctxt);
 int diag_rpmsg_check_state(void *ctxt);

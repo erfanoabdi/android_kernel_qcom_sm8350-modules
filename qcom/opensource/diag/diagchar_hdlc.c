@@ -10,7 +10,6 @@
 #include <linux/device.h>
 #include <linux/uaccess.h>
 #include <linux/ratelimit.h>
-#include <linux/crc-ccitt.h>
 #include "diagchar_hdlc.h"
 #include "diagchar.h"
 
@@ -19,8 +18,26 @@ MODULE_LICENSE("GPL v2");
 
 #define CRC_16_L_SEED           0xFFFF
 
+/* crc_ccitt()/crc_ccitt_table are not exported by GKI: bitwise CRC-16/CCITT (poly 0x8408, reflected) */
+static u16 diag_crc_ccitt_byte(u16 crc, u8 c)
+{
+	int i;
+
+	crc ^= c;
+	for (i = 0; i < 8; i++)
+		crc = (crc & 1) ? (crc >> 1) ^ 0x8408 : crc >> 1;
+	return crc;
+}
+
+static u16 diag_crc_ccitt(u16 crc, const u8 *buf, size_t len)
+{
+	while (len--)
+		crc = diag_crc_ccitt_byte(crc, *buf++);
+	return crc;
+}
+
 #define CRC_16_L_STEP(xx_crc, xx_c) \
-	crc_ccitt_byte(xx_crc, xx_c)
+	diag_crc_ccitt_byte(xx_crc, xx_c)
 
 void diag_hdlc_encode(struct diag_send_desc_type *src_desc,
 		      struct diag_hdlc_dest_type *enc)
@@ -221,7 +238,7 @@ int crc_check(uint8_t *buf, uint16_t len)
 	 * Run CRC check for the original input. Skip the last 3 CRC
 	 * bytes
 	 */
-	crc = crc_ccitt(crc, buf, len-3);
+	crc = diag_crc_ccitt(crc, buf, len-3);
 	crc ^= CRC_16_L_SEED;
 
 	/* Check the computed CRC against the original CRC bytes. */
