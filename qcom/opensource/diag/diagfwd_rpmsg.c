@@ -22,6 +22,7 @@
 #include "diag_ipc_logging.h"
 
 #define PERI_RPMSG rpmsg_info->peripheral
+#define RX_LIST_MAX_PKT_CNT	10
 
 struct diag_rpmsg_read_work {
 	struct work_struct work;
@@ -678,7 +679,7 @@ static void diag_rpmsg_notify_rx_work_fn(struct work_struct *work)
 
 		if (!rpmsg_info->buf1 && !rpmsg_info->buf2) {
 			DIAG_LOG(DIAG_DEBUG_PERIPHERALS,
-					"dropping data for %s len %d\n",
+					"retry data send for %s len %d\n",
 					rpmsg_info->name, rx_item->rx_buf_size);
 			err_flag = 1;
 			goto err_handling;
@@ -717,8 +718,15 @@ err_handling:
 			spin_unlock_irqrestore(&read_work_struct->rx_lock,
 								flags);
 		} else {
+			rpmsg_info->list_pkt_cnt += 1;
+			if (rpmsg_info->list_pkt_cnt > RX_LIST_MAX_PKT_CNT)
+				list_del(&rx_item->list);
 			spin_unlock_irqrestore(&read_work_struct->rx_lock,
 								flags);
+			if (rpmsg_info->list_pkt_cnt > RX_LIST_MAX_PKT_CNT) {
+				kfree(rx_item->rpmsg_rx_buf);
+				kfree(rx_item);
+			}
 			goto end;
 		}
 
@@ -738,7 +746,7 @@ end:
 	return;
 }
 
-static struct diag_rpmsg_info *get_info_ptr(int type, int peripheral)
+struct diag_rpmsg_info *diag_get_rpmsg_info_ptr(int type, int peripheral)
 {
 	if (type == TYPE_CMD)
 		return &rpmsg_cmd[peripheral];
@@ -771,7 +779,7 @@ void rpmsg_mark_buffers_free(uint8_t peripheral, uint8_t type, int buf_num)
 		return;
 	}
 
-	rpmsg_info =  get_info_ptr(type, peripheral);
+	rpmsg_info =  diag_get_rpmsg_info_ptr(type, peripheral);
 	if (!rpmsg_info)
 		return;
 
@@ -782,6 +790,9 @@ void rpmsg_mark_buffers_free(uint8_t peripheral, uint8_t type, int buf_num)
 		rpmsg_info->buf2 = NULL;
 		DIAG_LOG(DIAG_DEBUG_PERIPHERALS, "marked buf2 NULL");
 	}
+
+	if (rpmsg_info->list_pkt_cnt > 0)
+		rpmsg_info->list_pkt_cnt -= 1;
 }
 
 static void rpmsg_late_init(struct diag_rpmsg_info *rpmsg_info)
@@ -849,6 +860,8 @@ static void __diag_rpmsg_init(struct diag_rpmsg_info *rpmsg_info)
 	mutex_lock(&driver->rpmsginfo_mutex[PERI_RPMSG]);
 	rpmsg_info->hdl = NULL;
 	rpmsg_info->fwd_ctxt = NULL;
+	rpmsg_info->probed = 0;
+	rpmsg_info->list_pkt_cnt = 0;
 	atomic_set(&rpmsg_info->opened, 0);
 	atomic_set(&rpmsg_info->diag_state, 0);
 	DIAG_LOG(DIAG_DEBUG_PERIPHERALS,
@@ -1046,6 +1059,7 @@ static int diag_rpmsg_probe(struct rpmsg_device *rpdev)
 		rpmsg_info->hdl = rpdev;
 		atomic_set(&rpmsg_info->opened, 1);
 		mutex_unlock(&driver->rpmsginfo_mutex[PERI_RPMSG]);
+		rpmsg_info->probed = 1;
 		dev_set_drvdata(&rpdev->dev, rpmsg_info);
 		diagfwd_channel_read(rpmsg_info->fwd_ctxt);
 		queue_work(rpmsg_info->wq, &rpmsg_info->open_work);
@@ -1075,6 +1089,7 @@ static void diag_rpmsg_remove(struct rpmsg_device *rpdev)
 		mutex_lock(&driver->rpmsginfo_mutex[PERI_RPMSG]);
 		atomic_set(&rpmsg_info->opened, 0);
 		mutex_unlock(&driver->rpmsginfo_mutex[PERI_RPMSG]);
+		rpmsg_info->probed = 0;
 		queue_work(rpmsg_info->wq, &rpmsg_info->close_work);
 	}
 }

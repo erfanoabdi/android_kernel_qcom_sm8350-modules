@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0 */
-/* Copyright (c) 2014-2018, The Linux Foundation. All rights reserved.
+/* Copyright (c) 2014-2020, The Linux Foundation. All rights reserved.
  */
 
 #ifndef DIAGUSB_H
@@ -58,6 +58,7 @@ struct diag_usb_info {
 	unsigned long write_cnt;
 	spinlock_t lock;
 	spinlock_t write_lock;
+	spinlock_t event_lock;
 	struct usb_diag_ch *hdl;
 	struct diag_mux_ops *ops;
 	unsigned char *read_buf;
@@ -77,6 +78,8 @@ int diag_usb_queue_read(int id);
 int diag_usb_write(int id, unsigned char *buf, int len, int ctxt);
 void diag_usb_connect_all(void);
 void diag_usb_disconnect_all(void);
+void diag_usb_connect_device(int id);
+void diag_usb_disconnect_device(int id);
 void diag_usb_exit(int id);
 #else
 int diag_usb_register(int id, int ctxt, struct diag_mux_ops *ops)
@@ -95,6 +98,12 @@ void diag_usb_connect_all(void)
 {
 }
 void diag_usb_disconnect_all(void)
+{
+}
+void diag_usb_connect_device(int id)
+{
+}
+void diag_usb_disconnect_device(int id)
 {
 }
 void diag_usb_exit(int id)

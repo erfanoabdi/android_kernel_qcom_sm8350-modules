@@ -54,6 +54,13 @@
 #define DIAG_CTRL_MSG_LOG_MASK	9
 #define DIAG_CTRL_MSG_EVENT_MASK	10
 #define DIAG_CTRL_MSG_F3_MASK	11
+
+#define DIAG_CTRL_MSG_F3_MS_MASK	36
+#define DIAG_CTRL_MSG_LOG_MS_MASK	37
+#define DIAG_CTRL_MSG_EVENT_MS_MASK	38
+
+#define NON_HDLC_VERSION	1
+#define NON_HDLC_HEADER_SIZE	4
 #define CONTROL_CHAR	0x7E
 
 #define DIAG_ID_ROOT_STRING "root"
@@ -136,6 +143,7 @@
 #define DIAG_GET_TIME_API	0x21B
 #define DIAG_SET_TIME_API	0x21C
 #define DIAG_GET_DIAG_ID	0x222
+#define DIAG_HW_ACCEL_CMD	0x224
 #define DIAG_FEATURE_QUERY	0x225
 #define DIAG_SWITCH_COMMAND	0x081B
 #define DIAG_BUFFERING_MODE	0x080C
@@ -151,6 +159,10 @@
 #define DIAG_CMD_OP_SET_MSG_MASK	4
 #define DIAG_CMD_OP_SET_ALL_MSG_MASK	5
 
+#define DIAG_CMD_OP_GET_EVENT_MSK	1
+#define DIAG_CMD_OP_SET_EVENT_MSK	2
+#define DIAG_CMD_OP_EVENT_TOGGLE	3
+
 #define DIAG_CMD_OP_GET_MSG_ALLOC       0x33
 #define DIAG_CMD_OP_GET_MSG_DROP	0x30
 #define DIAG_CMD_OP_RESET_MSG_STATS	0x2F
@@ -162,6 +174,10 @@
 #define DIAG_CMD_OP_RESET_EVENT_STATS	0x2D
 
 #define DIAG_CMD_OP_HDLC_DISABLE	0x218
+
+#define DIAG_SUB_SYS_CMD_MSG	0x6D
+#define DIAG_SUB_SYS_CMD_LOG	0x6E
+#define DIAG_SUB_SYS_CMD_EVENT	0x6F
 
 #define BAD_PARAM_RESPONSE_MESSAGE 20
 
@@ -250,6 +266,15 @@ do {						\
 		pd_mask |= (1 << fwd_info->upd_diag_id[i].pd);\
 } while (0)
 
+#define DIAGIDV2_FEATURE(f_index)	\
+	driver->diagid_v2_feature[f_index]
+
+#define DIAGIDV2_STATUS(f_index)	\
+	driver->diagid_v2_status[f_index]
+
+#define P_FMASK_DIAGID_V2(peripheral)	\
+	driver->feature[peripheral].diagid_v2_feature_mask
+
 /*
  * Number of stm processors includes all the peripherals and
  * apps.Added 1 below to indicate apps
@@ -313,12 +338,61 @@ do {						\
 #define DIAG_ID_UNKNOWN		0
 #define DIAG_ID_APPS		1
 
+#define DIAGID_V2_FEATURE_COUNT 3
+
+/*
+ * HW Acceleration operation definition
+ */
+#define DIAG_HW_ACCEL_OP_DISABLE	0
+#define DIAG_HW_ACCEL_OP_ENABLE	1
+#define DIAG_HW_ACCEL_OP_QUERY	2
+
+/*
+ * HW Acceleration TYPE definition
+ */
+#define DIAG_HW_ACCEL_TYPE_ALL	0
+#define DIAG_HW_ACCEL_TYPE_STM	1
+#define DIAG_HW_ACCEL_TYPE_ATB	2
+#define DIAG_HW_ACCEL_TYPE_MAX	2
+
+#define DIAG_HW_ACCEL_VER_MIN 1
+#define DIAG_HW_ACCEL_VER_MAX 1
+
+/*
+ * HW Acceleration CMD Error codes
+ */
+#define DIAG_HW_ACCEL_STATUS_SUCCESS	0
+#define DIAG_HW_ACCEL_FAIL	1
+#define DIAG_HW_ACCEL_INVALID_TYPE	2
+#define DIAG_HW_ACCEL_INVALID_VER	3
+
+/*
+ * HW Acceleration Transport types
+ */
+#define DIAG_TRANSPORT_UNKNOWN 0
+#define DIAG_TRANSPORT_UART    1
+#define DIAG_TRANSPORT_USB     2
+#define DIAG_TRANSPORT_PCIE    3
+
 /* List of remote processor supported */
 enum remote_procs {
 	MDM = 1,
 	MDM2 = 2,
 	QSC = 5,
 };
+#define DIAG_MD_LOCAL		0
+#define DIAG_MD_LOCAL_LAST	1
+#define DIAG_MD_BRIDGE_BASE	DIAG_MD_LOCAL_LAST
+#define DIAG_MD_MDM		(DIAG_MD_BRIDGE_BASE)
+#define DIAG_MD_MDM2		(DIAG_MD_BRIDGE_BASE + 1)
+#define DIAG_MD_SMUX		(DIAG_MD_BRIDGE_BASE + 2)
+#define DIAG_MD_BRIDGE_LAST	(DIAG_MD_BRIDGE_BASE + 3)
+
+#ifndef CONFIG_DIAGFWD_BRIDGE_CODE
+#define NUM_DIAG_MD_DEV		DIAG_MD_LOCAL_LAST
+#else
+#define NUM_DIAG_MD_DEV		DIAG_MD_BRIDGE_LAST
+#endif
 
 struct diag_pkt_header_t {
 	uint8_t cmd_code;
@@ -334,6 +408,86 @@ struct diag_cmd_ext_mobile_rsp_t {
 	uint32_t chip_id;
 } __packed;
 
+/*
+ * hw acceleration command request payload structure
+ */
+struct diag_hw_accel_op_t {
+	uint8_t hw_accel_type;
+	uint8_t hw_accel_ver;
+	uint32_t diagid_mask;
+} __packed;
+
+/*
+ * hw acceleration command request structure
+ */
+
+struct diag_hw_accel_cmd_req_t {
+	struct diag_pkt_header_t header;
+	uint8_t version;
+	uint8_t operation;
+	uint16_t reserved;
+	struct diag_hw_accel_op_t op_req;
+} __packed;
+
+/*
+ * hw acceleration command response payload structure
+ */
+
+struct diag_hw_accel_op_resp_payload_t {
+	uint8_t status;
+	uint8_t hw_accel_type;
+	uint8_t hw_accel_ver;
+	uint32_t diagid_status;
+} __packed;
+
+/*
+ * hw acceleration command op response structure
+ */
+
+struct diag_hw_accel_cmd_op_resp_t {
+	struct diag_pkt_header_t header;
+	uint8_t version;
+	uint8_t operation;
+	uint16_t reserved;
+	struct diag_hw_accel_op_resp_payload_t op_rsp;
+} __packed;
+
+/*
+ * hw acceleration query response sub payload
+ * in mulitples of the num_accel_rsp
+ */
+
+struct diag_hw_accel_query_sub_payload_rsp_t {
+	uint8_t hw_accel_type;
+	uint8_t hw_accel_ver;
+	uint32_t diagid_mask_supported;
+	uint32_t diagid_mask_enabled;
+} __packed;
+
+/*
+ * hw acceleration query operation response payload structure
+ */
+
+struct diag_hw_accel_query_rsp_payload_t {
+	uint8_t status;
+	uint8_t diag_transport;
+	uint8_t num_accel_rsp;
+	struct diag_hw_accel_query_sub_payload_rsp_t
+		sub_query_rsp[DIAG_HW_ACCEL_TYPE_MAX][DIAG_HW_ACCEL_VER_MAX];
+} __packed;
+
+/*
+ * hw acceleration command query response structure
+ */
+
+struct diag_hw_accel_cmd_query_resp_t {
+	struct diag_pkt_header_t header;
+	uint8_t version;
+	uint8_t operation;
+	uint16_t reserved;
+	struct diag_hw_accel_query_rsp_payload_t query_rsp;
+} __packed;
+
 struct diag_cmd_diag_id_query_req_t {
 	struct diag_pkt_header_t header;
 	uint8_t version;
@@ -344,8 +498,10 @@ struct diag_id_tbl_t {
 	uint8_t diag_id;
 	uint8_t pd_val;
 	uint8_t peripheral;
+	uint8_t pd_feature_mask;
 	char *process_name;
 } __packed;
+
 struct diag_id_t {
 	uint8_t diag_id;
 	uint8_t len;
@@ -500,12 +656,14 @@ struct diag_logging_mode_param_t {
 	uint8_t pd_val;
 	uint8_t reserved;
 	int peripheral;
+	int device_mask;
 } __packed;
 
 struct diag_query_pid_t {
 	uint32_t peripheral_mask;
 	uint32_t pd_mask;
 	int pid;
+	int device_mask;
 };
 
 struct diag_con_all_param_t {
@@ -516,7 +674,7 @@ struct diag_con_all_param_t {
 
 struct diag_md_session_t {
 	int pid;
-	int peripheral_mask;
+	int peripheral_mask[NUM_DIAG_MD_DEV];
 	uint8_t hdlc_disabled;
 	uint8_t msg_mask_tbl_count;
 	struct timer_list hdlc_reset_timer;
@@ -530,17 +688,28 @@ struct diag_md_session_t {
  * High level structure for storing Diag masks.
  *
  * @ptr: Pointer to the buffer that stores the masks
+ * @ms_ptr: Pointer to the list having mask based upon subscription
  * @mask_len: Length of the buffer pointed by ptr
  * @update_buf: Buffer for performing mask updates to peripherals
  * @update_buf_len: Length of the buffer pointed by buf
  * @status: status of the mask - all enable, disabled, valid
  * @lock: To protect access to the mask variables
  */
+
+struct diag_multisim_masks {
+	uint8_t *sub_ptr;
+	uint8_t status;
+	struct diag_multisim_masks *next;
+};
+
 struct diag_mask_info {
 	uint8_t *ptr;
+	struct diag_multisim_masks *ms_ptr;
 	int mask_len;
 	uint8_t *update_buf;
 	int update_buf_len;
+	uint8_t *update_buf_client;
+	int update_buf_client_len;
 	uint8_t status;
 	struct mutex lock;
 };
@@ -566,6 +735,8 @@ struct diag_feature_t {
 	uint8_t sockets_enabled;
 	uint8_t sent_feature_mask;
 	uint8_t diag_id_support;
+	uint8_t diagid_v2_feature_mask;
+	uint8_t multi_sim_support;
 };
 
 struct diagchar_dev {
@@ -593,6 +764,7 @@ struct diagchar_dev {
 	int supports_apps_hdlc_encoding;
 	int supports_apps_header_untagging;
 	int supports_pd_buffering;
+	int supports_diagid_v2_feature_mask;
 	int peripheral_untag[NUM_PERIPHERALS];
 	int supports_sockets;
 	/* The state requested in the STM command */
@@ -625,7 +797,9 @@ struct diagchar_dev {
 	struct list_head cmd_reg_list;
 	struct list_head diag_id_list;
 	struct mutex diag_id_mutex;
+	struct mutex diagid_v2_mutex;
 	struct mutex cmd_reg_mutex;
+	spinlock_t dci_mempool_lock;
 	uint32_t cmd_reg_count;
 	struct mutex diagfwd_channel_mutex[NUM_PERIPHERALS];
 	/* Sizes that reflect memory pool sizes */
@@ -662,6 +836,7 @@ struct diagchar_dev {
 	unsigned char *buf_feature_mask_update;
 	uint8_t hdlc_disabled;
 	uint8_t p_hdlc_disabled[NUM_MD_SESSIONS];
+	uint8_t proc_hdlc_disabled[NUM_DIAG_MD_DEV];
 	struct mutex hdlc_disable_mutex;
 	struct mutex hdlc_recovery_mutex;
 	struct timer_list hdlc_reset_timer;
@@ -694,16 +869,17 @@ struct diagchar_dev {
 	uint8_t *dci_pkt_buf; /* For Apps DCI packets */
 	uint32_t dci_pkt_length;
 	int in_busy_dcipktdata;
-	int logging_mode;
-	int logging_mask;
+	int logging_mode[NUM_DIAG_MD_DEV];
+	int logging_mask[NUM_DIAG_MD_DEV];
 	int pd_logging_mode[NUM_UPD];
 	int pd_session_clear[NUM_UPD];
 	int num_pd_session;
 	int diag_id_sent[NUM_PERIPHERALS];
 	int mask_check;
-	uint32_t md_session_mask;
-	uint8_t md_session_mode;
-	struct diag_md_session_t *md_session_map[NUM_MD_SESSIONS];
+	uint32_t md_session_mask[NUM_DIAG_MD_DEV];
+	uint8_t md_session_mode[NUM_DIAG_MD_DEV];
+	struct diag_md_session_t *md_session_map[NUM_DIAG_MD_DEV]
+					[NUM_MD_SESSIONS];
 	struct mutex md_session_lock;
 	/* Power related variables */
 	struct diag_ws_ref_t dci_ws;
@@ -713,6 +889,7 @@ struct diagchar_dev {
 	struct diag_mask_info *log_mask;
 	struct diag_mask_info *event_mask;
 	struct diag_mask_info *build_time_mask;
+	uint8_t multisim_feature_rcvd;
 	uint8_t set_mask_cmd;
 	uint8_t msg_mask_tbl_count;
 	uint8_t bt_msg_mask_tbl_count;
@@ -730,6 +907,9 @@ struct diagchar_dev {
 #endif
 	int time_sync_enabled;
 	uint8_t uses_time_api;
+	uint32_t diagid_v2_feature[DIAGID_V2_FEATURE_COUNT];
+	uint32_t diagid_v2_status[DIAGID_V2_FEATURE_COUNT];
+	uint32_t diag_hw_accel[DIAGID_V2_FEATURE_COUNT];
 };
 
 extern struct diagchar_dev *driver;
@@ -780,7 +960,12 @@ uint8_t diag_search_diagid_by_pd(uint8_t pd_val,
 void diag_record_stats(int type, int flag);
 
 struct diag_md_session_t *diag_md_session_get_pid(int pid);
-struct diag_md_session_t *diag_md_session_get_peripheral(uint8_t peripheral);
-int diag_md_session_match_pid_peripheral(int pid, uint8_t peripheral);
+struct diag_md_session_t *diag_md_session_get_peripheral(int dev_id,
+							uint8_t peripheral);
+int diag_md_session_match_pid_peripheral(int proc, int pid,
+					uint8_t peripheral);
+int diag_map_hw_accel_type_ver(uint8_t hw_accel_type, uint8_t hw_accel_ver);
+void diag_map_index_to_hw_accel(uint8_t index, uint8_t *hw_accel_type,
+			uint8_t *hw_accel_ver);
 
 #endif

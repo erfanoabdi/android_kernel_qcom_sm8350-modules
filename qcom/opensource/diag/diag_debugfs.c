@@ -71,7 +71,8 @@ static ssize_t diag_dbgfs_read_status(struct file *file, char __user *ubuf,
 		"MD session mode: %d\n"
 		"MD session mask: %d\n"
 		"Uses Time API: %d\n"
-		"Supports PD buffering: %d\n",
+		"Supports PD buffering: %d\n"
+		"Diag_id Feature mask support:%d\n",
 		chk_config_get_id(),
 		chk_polling_response(),
 		driver->polling_reg_flag,
@@ -80,18 +81,19 @@ static ssize_t diag_dbgfs_read_status(struct file *file, char __user *ubuf,
 		driver->supports_apps_hdlc_encoding,
 		driver->supports_apps_header_untagging,
 		driver->supports_sockets,
-		driver->logging_mode,
+		driver->logging_mode[0],
 		driver->rsp_buf_busy,
 		driver->hdlc_disabled,
 		driver->time_sync_enabled,
-		driver->md_session_mode,
-		driver->md_session_mask,
+		driver->md_session_mode[0],
+		driver->md_session_mask[0],
 		driver->uses_time_api,
-		driver->supports_pd_buffering);
+		driver->supports_pd_buffering,
+		driver->supports_diagid_v2_feature_mask);
 
 	for (i = 0; i < NUM_PERIPHERALS; i++) {
 		ret += scnprintf(buf+ret, buf_size-ret,
-			"p: %s Feature: %02x %02x |%c%c%c%c%c%c%c%c%c%c|\n",
+			"p: %s Feature: %02x %02x |%c%c%c%c%c%c%c%c%c%c%c%c|\n",
 			PERIPHERAL_STRING(i),
 			driver->feature[i].feature_mask[0],
 			driver->feature[i].feature_mask[1],
@@ -104,7 +106,9 @@ static ssize_t diag_dbgfs_read_status(struct file *file, char __user *ubuf,
 			driver->feature[i].stm_support ? 'Q':'q',
 			driver->feature[i].sockets_enabled ? 'S':'s',
 			driver->feature[i].sent_feature_mask ? 'T':'t',
-			driver->feature[i].untag_header ? 'U':'u');
+			driver->feature[i].untag_header ? 'U':'u',
+			driver->feature[i].diagid_v2_feature_mask ? 'V':'v',
+			driver->feature[i].multi_sim_support ? 'D':'d');
 	}
 
 #ifdef CONFIG_DIAG_OVER_USB
@@ -237,7 +241,7 @@ static ssize_t diag_dbgfs_read_power(struct file *file, char __user *ubuf,
 		driver->num_dci_client,
 		driver->md_ws.ref_count,
 		driver->md_ws.copy_count,
-		driver->logging_mode,
+		driver->logging_mode[0],
 		driver->diag_dev->power.wakeup->active_count,
 		driver->diag_dev->power.wakeup->relax_count);
 
