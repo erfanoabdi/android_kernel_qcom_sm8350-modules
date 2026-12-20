@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2022 Qualcomm Innovation Center, Inc. All rights reserved.
+ * Copyright (c) 2022-2023 Qualcomm Innovation Center, Inc. All rights reserved.
  * Copyright (c) 2016-2021, The Linux Foundation. All rights reserved.
  */
 
@@ -16,6 +16,7 @@
 #include <linux/string.h>
 #include "dsi_drm.h"
 #include "dsi_display.h"
+#include "dp_panel.h"
 #include "sde_crtc.h"
 #include "sde_rm.h"
 #include "sde_vm.h"
@@ -23,6 +24,7 @@
 
 #define BL_NODE_NAME_SIZE 32
 #define HDR10_PLUS_VSIF_TYPE_CODE      0x81
+#define MAX_BRIGHTNESS_LEVEL 255
 
 /* Autorefresh will occur after FRAME_CNT frames. Large values are unlikely */
 #define AUTOREFRESH_MAX_FRAME_CNT 6
@@ -93,13 +95,16 @@ static inline struct sde_kms *_sde_connector_get_kms(struct drm_connector *conn)
 static int sde_backlight_device_update_status(struct backlight_device *bd)
 {
 	int brightness;
-	struct dsi_display *display;
+	struct dsi_display *dsi_display;
+	struct dp_panel *dp_panel;
 	struct sde_connector *c_conn = bl_get_data(bd);
 	int bl_lvl;
 	struct drm_event event;
 	int rc = 0;
 	struct sde_kms *sde_kms;
 	struct sde_vm_ops *vm_ops;
+	u32 bl_max_level = 0;
+	u32 brightness_max_level = 0;
 
 	sde_kms = _sde_connector_get_kms(&c_conn->base);
 	if (!sde_kms) {
@@ -188,31 +193,46 @@ static int sde_backlight_setup(struct sde_connector *c_conn,
 {
 	struct backlight_properties props;
 	struct dsi_display *display;
-	struct dsi_backlight_config *bl_config;
+	struct dp_panel *dp_panel;
+	struct dsi_backlight_config *dsi_bl_config;
 	struct sde_kms *sde_kms;
 	static int display_count;
 	char bl_node_name[BL_NODE_NAME_SIZE];
+	u32 brightness_max_level = 0;
 
 	sde_kms = _sde_connector_get_kms(&c_conn->base);
 	if (!sde_kms) {
 		SDE_ERROR("invalid kms\n");
 		return -EINVAL;
-	} else if (c_conn->connector_type != DRM_MODE_CONNECTOR_DSI) {
+	}
+
+	if (c_conn->connector_type == DRM_MODE_CONNECTOR_DSI) {
+		display = (struct dsi_display *) c_conn->display;
+		dsi_bl_config = &display->panel->bl_config;
+		brightness_max_level = dsi_bl_config->brightness_max_level;
+		if (dsi_bl_config->type != DSI_BACKLIGHT_DCS &&
+			sde_in_trusted_vm(sde_kms))
+			return 0;
+	} else if (c_conn->connector_type == DRM_MODE_CONNECTOR_eDP) {
+		dp_panel = (struct dp_panel *) c_conn->drv_panel;
+		if (dp_panel)
+			brightness_max_level =
+				dp_panel->bl_config.brightness_max_level;
+		else {
+			brightness_max_level = MAX_BRIGHTNESS_LEVEL;
+		}
+	} else {
+		SDE_DEBUG("invalid connector type %d\n",
+				c_conn->connector_type);
 		return 0;
 	}
 
-	display = (struct dsi_display *) c_conn->display;
-	bl_config = &display->panel->bl_config;
-
-	if (bl_config->type != DSI_BACKLIGHT_DCS &&
-		sde_in_trusted_vm(sde_kms))
-		return 0;
 
 	memset(&props, 0, sizeof(props));
 	props.type = BACKLIGHT_RAW;
 	props.power = FB_BLANK_UNBLANK;
-	props.max_brightness = bl_config->brightness_max_level;
-	props.brightness = bl_config->brightness_max_level;
+	props.max_brightness = brightness_max_level;
+	props.brightness = brightness_max_level;
 	snprintf(bl_node_name, BL_NODE_NAME_SIZE, "panel%u-backlight",
 							display_count);
 	c_conn->bl_device = backlight_device_register(bl_node_name, dev->dev,
@@ -223,7 +243,7 @@ static int sde_backlight_setup(struct sde_connector *c_conn,
 		c_conn->bl_device = NULL;
 		return -ENODEV;
 	}
-	c_conn->thermal_max_brightness = bl_config->brightness_max_level;
+	c_conn->thermal_max_brightness = brightness_max_level;
 
 	/**
 	 * In TVM, thermal cooling device is not enabled. Registering with dummy
