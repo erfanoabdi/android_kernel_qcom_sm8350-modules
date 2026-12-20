@@ -7,5 +7,7 @@ diagchar-y := diagchar_core.o diagchar_hdlc.o diagfwd.o diagfwd_peripheral.o \
 	diagfwd_socket.o diagfwd_rpmsg.o diag_mux.o diag_memorydevice.o \
 	diag_usb.o diagmem.o diagfwd_cntl.o diag_dci.o diag_masks.o diag_debugfs.o
 
-ccflags-y += -I$(src) -I$(src)/include \
+# M= is absolute for xiaomi-style builds, srctree-relative for the inline/techpack ones
+DIAG_SRC := $(if $(filter /%,$(src)),$(src),$(srctree)/$(src))
+ccflags-y += -I$(DIAG_SRC) -I$(DIAG_SRC)/include \
 	-DCONFIG_DIAG_CHAR -DCONFIG_DIAG_OVER_USB
