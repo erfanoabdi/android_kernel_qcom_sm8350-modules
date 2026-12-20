@@ -43902,8 +43902,16 @@ void msm_routing_pcm_free(struct snd_soc_component *component, struct snd_pcm *p
 	msm_pcm_routing_hwdep_free(pcm);
 }
 
+/* the mixer controls keep a BE id in .reg, there is no register behind it */
+static unsigned int msm_routing_read(struct snd_soc_component *component,
+				     unsigned int reg)
+{
+	return 0;
+}
+
 static struct snd_soc_component_driver msm_soc_routing_component = {
 	.name		= DRV_NAME,
+	.read		= msm_routing_read,
 	.hw_params       = msm_pcm_routing_hw_params,
 	.close           = msm_pcm_routing_close,
 	.prepare         = msm_pcm_routing_prepare,
