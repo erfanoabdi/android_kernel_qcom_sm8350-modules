@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Out-of-tree build of the Qualcomm diag char driver (DIAG_CHAR=m, DIAG_OVER_USB=y,
+# no SMUX/HSIC/MHI bridge: haydn has no external modem).
+obj-m += diagchar.o
+
+diagchar-y := diagchar_core.o diagchar_hdlc.o diagfwd.o diagfwd_peripheral.o \
+	diagfwd_socket.o diagfwd_rpmsg.o diag_mux.o diag_memorydevice.o \
+	diag_usb.o diagmem.o diagfwd_cntl.o diag_dci.o diag_masks.o diag_debugfs.o
+
+ccflags-y += -I$(src) -I$(src)/include \
+	-DCONFIG_DIAG_CHAR -DCONFIG_DIAG_OVER_USB
