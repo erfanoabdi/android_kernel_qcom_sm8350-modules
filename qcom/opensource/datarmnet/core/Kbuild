@@ -6,3 +6,4 @@ rmnet_core-y := rmnet_config.o rmnet_handlers.o rmnet_descriptor.o \
 rmnet_ctl-y := rmnet_ctl_client.o rmnet_ctl_ipa.o
 
 
+ccflags-y += -Wno-macro-redefined
