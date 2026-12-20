@@ -7,3 +7,5 @@ rmnet_ctl-y := rmnet_ctl_client.o rmnet_ctl_ipa.o
 
 
 ccflags-y += -Wno-macro-redefined
+# the trace headers are included as ./<name>.h, so the source dir must be searched
+ccflags-y += -I$(srctree)/$(src)
