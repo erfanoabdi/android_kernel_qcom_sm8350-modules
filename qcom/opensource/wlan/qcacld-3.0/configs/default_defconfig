@@ -610,11 +610,8 @@ ifeq ($(CONFIG_DEBUG_FS), y)
        # configuration.
        CONFIG_WLAN_DEBUGFS := y
 
-       # Flag to enable streamfs. Depends on CONFIG_DEBUG_FS and
-       # CONFIG_RELAY in kernel configuration.
-ifeq ($(CONFIG_RELAY), y)
-       CONFIG_WLAN_STREAMFS := y
-endif
+       # streamfs (firmware log streaming) needs CONFIG_RELAY, which the
+       # generic kernel image does not provide, so it stays off.
 endif
 
 ifeq ($(CONFIG_WLAN_DEBUGFS), y)
